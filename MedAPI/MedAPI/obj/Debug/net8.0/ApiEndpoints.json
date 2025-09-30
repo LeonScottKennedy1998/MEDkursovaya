@@ -390,6 +390,26 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "MedAPI.Controllers.ManagerController",
+    "Method": "GetAllData",
+    "RelativePath": "api/manager/alldata",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": [
+      {
+        "Type": "MedAPI.Models.ManagerTables",
+        "MediaTypes": [
+          "text/plain",
+          "application/json",
+          "text/json"
+        ],
+        "StatusCode": 200
+      }
+    ]
+  },
+  {
     "ContainingType": "MedAPI.Controllers.MediaController",
     "Method": "UploadImage",
     "RelativePath": "api/Media/upload",

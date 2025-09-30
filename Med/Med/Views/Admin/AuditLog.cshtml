@@ -21,9 +21,9 @@
                 <td>@log.TableName</td>
                 <td>@log.RecordID</td>
                 <td>@log.Operation</td>
-                <td>@log.OldValue</td>
-                <td>@log.NewValue</td>
-                <td>@log.ChangedBy</td>
+                <td>@(log.OldValue ?? "Не сущестует")</td>
+                <td>@(log.NewValue ?? "Не существует")</td>
+                <td>@(log.ChangedByUser != null ? $"{log.ChangedByUser.LastName} {log.ChangedByUser.FirstName} {log.ChangedByUser.Patronymic}".Trim() : "Удалён")</td>
                 <td>@log.ChangedAt</td>
             </tr>
         }

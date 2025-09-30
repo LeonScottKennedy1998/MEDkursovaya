@@ -21,7 +21,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddCookie(options =>
 {
-    options.LoginPath = "/AccountAdminManager/SignIn";
+    options.LoginPath = "/Auth/SignIn";
 })
 .AddJwtBearer("Bearer", options =>
 {

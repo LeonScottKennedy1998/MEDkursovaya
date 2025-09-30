@@ -11,14 +11,14 @@ using Med.Services;
 
 namespace Med.Controllers
 {
-    public class AccountAdminManager : Controller
+    public class AuthController : Controller
     {
-        private readonly ILogger<AccountAdminManager> _logger;
+        private readonly ILogger<AuthController> _logger;
         private readonly AppDbContext _appDbContext;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IApiService _apiService;
 
-        public AccountAdminManager(ILogger<AccountAdminManager> logger, AppDbContext appDbContext,  IHttpClientFactory httpClientFactory, IApiService apiService)
+        public AuthController(ILogger<AuthController> logger, AppDbContext appDbContext,  IHttpClientFactory httpClientFactory, IApiService apiService)
         {
             _httpClientFactory = httpClientFactory;
             _logger = logger;
@@ -78,12 +78,11 @@ namespace Med.Controllers
                 });
 
                 await Authenticate(
-                        result.User.UserID,
-                        result.User.Username,
-                        result.User.NameUser,
-                        result.User.Role
-                    );
-
+                    result.User.UserID,
+                    result.User.Username,
+                    $"{result.User.LastName} {result.User.FirstName} {result.User.Patronymic}",
+                    result.User.Role
+                );
                 return RedirectToAction("Index", "Home");
             }
 
@@ -96,12 +95,12 @@ namespace Med.Controllers
         private async Task Authenticate(int userId, string userName, string nameUser, string role)
         {
             var claims = new List<Claim>
-    {
-        new Claim(ClaimTypes.NameIdentifier, userId.ToString()),  
-        new Claim(ClaimsIdentity.DefaultNameClaimType, userName), 
-        new Claim("FullName", nameUser),                          
-        new Claim(ClaimsIdentity.DefaultRoleClaimType, role)      
-    };
+            {
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),  
+                new Claim(ClaimsIdentity.DefaultNameClaimType, userName), 
+                new Claim("FullName", nameUser),                          
+                new Claim(ClaimsIdentity.DefaultRoleClaimType, role)      
+            };
 
             var id = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(id));

@@ -46,7 +46,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.SetMinimumLevel(LogLevel.Trace); // самый подробный уровень
 
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(connectionString)
+           .EnableSensitiveDataLogging()  // логирует параметры запросов
+           .LogTo(Console.WriteLine, LogLevel.Information)  // вывод в консоль
+);
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())

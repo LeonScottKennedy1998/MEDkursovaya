@@ -6,11 +6,16 @@ namespace Med.Models
     {
         [Key]
         public int UserID { get; set; }
-        [Required(ErrorMessage = "Имя пользователя обязательно.")]
 
-        public string NameUser { get; set; }
+        [Required(ErrorMessage = "Фамилия обязательна.")]
+        public string LastName { get; set; }
+
+        [Required(ErrorMessage = "Имя обязательно.")]
+        public string FirstName { get; set; }
+
+        public string? Patronymic { get; set; }
+
         [Required(ErrorMessage = "Email обязателен.")]
-
         public string Email { get; set; }
         [Required(ErrorMessage = "Логин обязателен.")]
 

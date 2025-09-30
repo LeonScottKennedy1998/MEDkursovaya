@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Templates.BlazorIdentity.Pages.Manage;
 
 namespace MedAPI.Controllers
 {
@@ -76,8 +77,19 @@ namespace MedAPI.Controllers
                 return BadRequest(ModelState);
             }
 
-            _appDbContext.Orders.Add(order);
+            using var transaction = await _appDbContext.Database.BeginTransactionAsync();
+
+            await SetSessionUserIdAsync();
+
+            await _appDbContext.Database.ExecuteSqlRawAsync(
+                    @"INSERT INTO Orders (UserID, OrderDate)
+                      VALUES ({0},{1})",
+                    order.UserID, order.OrderDate
+                ); ;
+
             await _appDbContext.SaveChangesAsync();
+
+            await transaction.CommitAsync();
             return CreatedAtAction(nameof(GetOrder), new { id = order.OrderID }, order);
         }
 
@@ -87,9 +99,20 @@ namespace MedAPI.Controllers
             if (id != order.OrderID) return BadRequest("ID mismatch");
             if (!ModelState.IsValid) return BadRequest(ModelState);
 
+            using var transaction = await _appDbContext.Database.BeginTransactionAsync();
+
+            await SetSessionUserIdAsync();
+
             _appDbContext.Entry(order).State = EntityState.Modified;
-            await _appDbContext.SaveChangesAsync();
-            return NoContent();
+            await _appDbContext.Database.ExecuteSqlRawAsync(
+                 @"UPDATE Orders
+                    SET UserID = {0}, OrderDate = {1}
+                    WHERE OrderID = {2}"
+                        ,
+                    order.UserID, order.OrderDate, id
+                    );
+
+            await transaction.CommitAsync(); return NoContent();
         }
 
         [HttpDelete("orders/{id}")]
@@ -101,9 +124,22 @@ namespace MedAPI.Controllers
 
             if (order == null) return NotFound();
 
-            _appDbContext.OrderDetails.RemoveRange(order.OrderDetails);
-            _appDbContext.Orders.Remove(order);
-            await _appDbContext.SaveChangesAsync();
+            using var transaction = await _appDbContext.Database.BeginTransactionAsync();
+
+            await SetSessionUserIdAsync();
+
+            await _appDbContext.Database.ExecuteSqlRawAsync(
+                "DELETE FROM OrderDetails WHERE OrderID = {0}",
+                id
+            );
+
+            await _appDbContext.Database.ExecuteSqlRawAsync(
+                "DELETE FROM Orders WHERE OrderID = {0}",
+                id
+            );
+
+            await transaction.CommitAsync();
+
             return NoContent();
         }
 
@@ -112,15 +148,24 @@ namespace MedAPI.Controllers
         public async Task<IActionResult> GetAuditLogs()
         {
             var logs = await _appDbContext.AuditLogs
-                                     .OrderByDescending(a => a.ChangedAt)
-                                     .ToListAsync();
+                .Include(a => a.ChangedByUser)
+                .OrderByDescending(a => a.ChangedAt)
+                .ToListAsync();
+
             return Ok(logs);
         }
 
 
-
-
-
-
+        private async Task SetSessionUserIdAsync()
+        {
+            if (User.Identity.IsAuthenticated)
+            {
+                var currentUserId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier).Value);
+                await _appDbContext.Database.ExecuteSqlRawAsync(
+                    "EXEC sp_set_session_context @key=N'UserID', @value=@UserID",
+                    new Microsoft.Data.SqlClient.SqlParameter("@UserID", currentUserId)
+                );
+            }
+        }
     }
 }

@@ -1,6 +1,6 @@
 {
   "Version": 1,
-  "Hash": "xPm+K6bkHc0w2TTCEfjfqIsoyyXZSQ5G+/7S7b998po=",
+  "Hash": "mSEtd9PD9Epjny0TVNSugLhWOBGW+E53iv2LXvJoasc=",
   "Source": "MedAPI",
   "BasePath": "_content/MedAPI",
   "Mode": "Default",
@@ -224,6 +224,25 @@
       "CopyToOutputDirectory": "Never",
       "CopyToPublishDirectory": "PreserveNewest",
       "OriginalItemSpec": "wwwroot\\media\\catalog\\propolis1.jpg"
+    },
+    {
+      "Identity": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\MedAPI\\MedAPI\\wwwroot\\media\\catalog\\мечта.PNG",
+      "SourceId": "MedAPI",
+      "SourceType": "Discovered",
+      "ContentRoot": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\MedAPI\\MedAPI\\wwwroot\\",
+      "BasePath": "_content/MedAPI",
+      "RelativePath": "media/catalog/мечта.PNG",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\media\\catalog\\мечта.PNG"
     },
     {
       "Identity": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\MedAPI\\MedAPI\\wwwroot\\media\\catalog\\практ.PNG",

@@ -13,7 +13,7 @@
 <body>
     <div class="container">
         <h1>Редактировать продукт</h1>
-        <form asp-action="EditProduct" asp-controller="Manager" method="post" enctype="multipart/form-data">
+        <form asp-action="EditProduct" method="post" enctype="multipart/form-data">
             <input type="hidden" asp-for="ProductID" />
 
             <div class="form-group">
@@ -51,6 +51,7 @@
             <div class="form-group">
                 <label>Изображение продукта</label>
                 <input type="file" name="ImageFile" class="form-control" />
+                <span asp-validation-for="ImageUrl" class="text-danger"></span>
             </div>
             <button type="submit" class="btn btn-primary">Сохранить изменения</button>
         </form>

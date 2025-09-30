@@ -32,8 +32,6 @@
                 <label>Дата оформления заказа</label>
                 <input asp-for="OrderDate" class="form-control" type="datetime-local"
                        value="@(Model.OrderDate.ToLocalTime().ToString("yyyy-MM-ddTHH:mm"))" />
-
-
                 <span asp-validation-for="OrderDate" class="text-danger"></span>
             </div>
             <button type="submit" class="btn btn-primary">Сохранить</button>

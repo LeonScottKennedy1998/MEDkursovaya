@@ -57,7 +57,9 @@ namespace MedAPI.Controllers
                 User = new User
                 {
                     UserID = r.User.UserID,
-                    NameUser = r.User.NameUser
+                    LastName = r.User.LastName,
+                    FirstName = r.User.FirstName,
+                    Patronymic = r.User.Patronymic
                 }
             }).ToList()
         })

@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Controllers\AccountAdminManager.cs~RF2ad407f.TMP" />
+    <None Remove="Controllers\Auth.cs~RF2ad407f.TMP" />
   </ItemGroup>
 
   <ItemGroup>

@@ -27,7 +27,7 @@ namespace Med.Models
 
         public int Stock { get; set; }
 
-
+        [Required(ErrorMessage = "Изображение продукта обязательно.")]
         public string ImageUrl { get; set; }
 
         public Category? Category { get; set; }

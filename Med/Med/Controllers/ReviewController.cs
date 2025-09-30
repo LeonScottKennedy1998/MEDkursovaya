@@ -26,7 +26,7 @@ public class ReviewController : Controller
     {
 
             var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.PostAsJsonAsync($"{_apiService}/api/Reviews", review);
+            var response = await client.PostAsJsonAsync($"{_apiService.BaseUrl}/api/Reviews", review);
 
             if (response.IsSuccessStatusCode)
             {
@@ -35,7 +35,7 @@ public class ReviewController : Controller
             else if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
 
-                return RedirectToAction("SignIn", "AccountAdminManager");
+                return RedirectToAction("SignIn", "Auth");
             }
             else if (response.StatusCode == HttpStatusCode.BadRequest)
             {

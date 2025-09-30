@@ -2,12 +2,13 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MedAPI.Models;
+using System.Data;
 
 namespace MedAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Админ, Менеджер")]
+    [Authorize(Roles = "Админ,Менеджер")]
     public class CategoriesController : Controller
     {
         private readonly AppDbContext _appDbContext;
@@ -37,14 +38,30 @@ namespace MedAPI.Controllers
             if (await _appDbContext.Categories.AnyAsync(c => c.CategoryName == category.CategoryName))
                 return Conflict("Категория с таким названием уже существует");
 
-            _appDbContext.Categories.Add(category);
+            using var transaction = await _appDbContext.Database.BeginTransactionAsync();
+
+            await SetSessionUserIdAsync();
+
+            await _appDbContext.Database.ExecuteSqlRawAsync(
+                    @"INSERT INTO Categories (CategoryName)
+                      VALUES ({0})"
+            ,
+                    category.CategoryName
+                ); ;
+
             await _appDbContext.SaveChangesAsync();
+
+            await transaction.CommitAsync();
             return CreatedAtAction(nameof(GetCategory), new { id = category.CategoryID }, category);
         }
 
         [HttpPut("categories/{id}")]
         public async Task<IActionResult> UpdateCategory(int id, [FromBody] Category category)
         {
+
+            using var transaction = await _appDbContext.Database.BeginTransactionAsync();
+
+            await SetSessionUserIdAsync();
             if (id != category.CategoryID) return BadRequest("ID mismatch");
 
             var existing = await _appDbContext.Categories
@@ -52,24 +69,54 @@ namespace MedAPI.Controllers
 
             if (existing) return Conflict("Категория с таким названием уже существует");
 
-            _appDbContext.Entry(category).State = EntityState.Modified;
-            await _appDbContext.SaveChangesAsync();
+
+                await _appDbContext.Database.ExecuteSqlRawAsync(
+                    @"UPDATE Categories
+                      SET CategoryName = {0} WHERE CategoryID = {1}",
+                    category.CategoryName, id
+                ); ;
+
+            await transaction.CommitAsync();
             return NoContent();
         }
 
         [HttpDelete("categories/{id}")]
         public async Task<IActionResult> DeleteCategory(int id)
         {
+            using var transaction = await _appDbContext.Database.BeginTransactionAsync();
+
+            await SetSessionUserIdAsync();
+
             var category = await _appDbContext.Categories
                 .Include(c => c.Products)
                 .FirstOrDefaultAsync(c => c.CategoryID == id);
 
             if (category == null) return NotFound();
-            if (category.Products.Any()) return BadRequest("Невозможно удалить категорию с привязанными продуктами");
 
-            _appDbContext.Categories.Remove(category);
-            await _appDbContext.SaveChangesAsync();
+            await _appDbContext.Database.ExecuteSqlRawAsync(
+                "DELETE FROM Products WHERE CategoryID = {0}",
+                id
+            );
+
+            await _appDbContext.Database.ExecuteSqlRawAsync(
+                "DELETE FROM Categories WHERE CategoryID = {0}",
+                id
+            );
+
+            await transaction.CommitAsync();
             return NoContent();
+        }
+
+        private async Task SetSessionUserIdAsync()
+        {
+            if (User.Identity.IsAuthenticated)
+            {
+                var currentUserId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier).Value);
+                await _appDbContext.Database.ExecuteSqlRawAsync(
+                    "EXEC sp_set_session_context @key=N'UserID', @value=@UserID",
+                    new Microsoft.Data.SqlClient.SqlParameter("@UserID", currentUserId)
+                );
+            }
         }
 
     }

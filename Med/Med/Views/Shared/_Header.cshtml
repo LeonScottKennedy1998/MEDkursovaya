@@ -44,7 +44,7 @@
                             }
                         </li>
                         <li class="nav-item">
-                            <form asp-controller="AccountAdminManager" asp-action="Logout" method="post" class="d-inline">
+                            <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline">
                                 <button type="submit" class="btn btn-outline-dark nav-link">Выйти</button>
                             </form>
                         </li>
@@ -52,10 +52,10 @@
                     else
                     {
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="AccountAdminManager" asp-action="SignIn">Войти</a>
+                            <a class="nav-link" asp-controller="Auth" asp-action="SignIn">Войти</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="AccountAdminManager" asp-action="SignUp">Зарегистрироваться</a>
+                            <a class="nav-link" asp-controller="Auth" asp-action="SignUp">Зарегистрироваться</a>
                         </li>
                     }
                 </ul>

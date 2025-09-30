@@ -34,37 +34,239 @@ namespace Med.Controllers
 
         public async Task<IActionResult> ManagerManage()
         {
-            try
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/manager/alldata");
+
+            if (!response.IsSuccessStatusCode)
             {
-                var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-                var response = await client.GetAsync($"{_apiService.BaseUrl}/api/products/products");
+                _logger.LogError($"Error fetching admin data: {response.StatusCode}");
+                return View("Error");
+            }
 
-                List<Product> products = new List<Product>(); 
+            var data = await response.Content.ReadFromJsonAsync<ManagerTables>();
+            return View(data);
+        }
 
-                if (response.IsSuccessStatusCode)
+
+        // Методы для работы с категориями
+        public IActionResult AddCategory()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddCategory(Category category)
+        {
+            if (!ModelState.IsValid) return View(category);
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PostAsJsonAsync($"{_apiService.BaseUrl}/api/categories/categories", category);
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("CategoryName", errorMessage);
+                return View(category);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError("", "Произошла ошибка. Попробуйте позже.");
+                return View(category);
+            }
+
+            TempData["SuccessMessage"] = "Категория успешно добавлена!";
+            return RedirectToAction("ManagerManage");
+        }
+
+        public async Task<IActionResult> EditCategory(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/categories/categories/{id}");
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return View("Error");
+            }
+
+            var category = await response.Content.ReadFromJsonAsync<Category>();
+            return View(category);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EditCategory(Category category)
+        {
+            if (!ModelState.IsValid)
+            {
+
+                return View(category);
+            }
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PutAsJsonAsync($"{_apiService.BaseUrl}/api/categories/categories/{category.CategoryID}", category);
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("CategoryName", errorMessage);
+                return View(category);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError("", "Произошла ошибка. Пожалуйста, попробуйте позже.");
+                return View(category);
+            }
+
+            TempData["SuccessMessage"] = "Категория успешно обновлена!";
+            return RedirectToAction("ManagerManage");
+        }
+
+        public async Task<IActionResult> DeleteCategory(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.DeleteAsync($"{_apiService.BaseUrl}/api/categories/categories/{id}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
                 {
-                    var content = await response.Content.ReadAsStringAsync();
-                    products = JsonSerializer.Deserialize<List<Product>>(content, new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    }) ?? new List<Product>(); 
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Категория не найдена.";
                 }
                 else
                 {
-                    _logger.LogError($"Ошибка при получении продуктов: {response.StatusCode}");
-                    TempData["ErrorMessage"] = "Ошибка при загрузке данных";
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении категории.";
                 }
-
-                return View(new ManagerTables { Products = products });
             }
-            catch (Exception ex)
+            else
             {
-                _logger.LogError(ex, "Ошибка в ManagerManage");
-                TempData["ErrorMessage"] = "Ошибка сервера";
-                return View(new ManagerTables { Products = new List<Product>() });
+                TempData["SuccessMessage"] = "Категория успешно удалена!";
             }
+
+            return RedirectToAction("ManagerManage");
         }
 
+
+        // Методы для работы с поставщиками
+
+        public IActionResult AddSupplier()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddSupplier(Supplier supplier)
+        {
+            if (!ModelState.IsValid) return View(supplier);
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PostAsJsonAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers", supplier);
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("SupplierName", errorMessage);
+                return View(supplier);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError("", "Произошла ошибка. Попробуйте позже.");
+                return View(supplier);
+            }
+
+            TempData["SuccessMessage"] = "Поставщик успешно добавлен!";
+            return RedirectToAction("ManagerManage");
+        }
+
+        public async Task<IActionResult> EditSupplier(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers/{id}");
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return View("Error");
+            }
+
+            var supplier = await response.Content.ReadFromJsonAsync<Supplier>();
+            return View(supplier);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EditSupplier(Supplier supplier)
+        {
+            if (!ModelState.IsValid) return View(supplier);
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PutAsJsonAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers/{supplier.SupplierID}", supplier);
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("SupplierName", errorMessage);
+                return View(supplier);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError("", "Произошла ошибка. Пожалуйста, попробуйте позже.");
+                return View(supplier);
+            }
+
+            TempData["SuccessMessage"] = "Поставщик успешно обновлён!";
+            return RedirectToAction("ManagerManage");
+        }
+
+        public async Task<IActionResult> DeleteSupplier(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.DeleteAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers/{id}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Поставщик не найден.";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении поставщика.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Поставщик успешно удалена!";
+            }
+
+            return RedirectToAction("ManagerManage");
+        }
+
+
+        // Методы для работы с продуктами
         public async Task<IActionResult> AddProduct()
         {
             ViewBag.Categories = await GetCategoriesFromApi();
@@ -99,8 +301,7 @@ namespace Med.Controllers
                 else
                 {
                     var errorRaw = await response.Content.ReadAsStringAsync();
-                    System.IO.File.AppendAllText("D:\\ProjectMPT\\EditProduct.log",
-                        $"[{DateTime.Now}] Upload failed: {response.StatusCode}, {response.ReasonPhrase}, Content={errorRaw}\n");
+
                 }
             }
 
@@ -114,6 +315,7 @@ namespace Med.Controllers
                 return View(product);
             }
 
+            TempData["SuccessMessage"] = "Продукт успешно добавлен!";
             return RedirectToAction("ManagerManage");
         }
 
@@ -180,6 +382,7 @@ namespace Med.Controllers
                     return View(product);
                 }
 
+                TempData["SuccessMessage"] = "Продукт успешно обновлён!";
                 return RedirectToAction("ManagerManage");
             }
             catch (Exception ex)
@@ -195,7 +398,24 @@ namespace Med.Controllers
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError($"Error deleting products: {response.StatusCode}");
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Продукт не найдена.";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении продукта.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Продукт успешно удален!";
             }
 
             return RedirectToAction("ManagerManage");
@@ -304,6 +524,26 @@ namespace Med.Controllers
             return response.IsSuccessStatusCode
                 ? await response.Content.ReadFromJsonAsync<List<Category>>()
                 : new List<Category>();
+        }
+
+        private async Task<List<Supplier>> GetSuppliersFromApi()
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers");
+            if (response.IsSuccessStatusCode)
+            {
+                return await response.Content.ReadFromJsonAsync<List<Supplier>>() ?? new List<Supplier>();
+            }
+            return new List<Supplier>();
+        }
+
+        private async Task<List<Product>> GetProductsFromApi()
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/products/products");
+            return response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<List<Product>>()
+                : new List<Product>();
         }
 
     }

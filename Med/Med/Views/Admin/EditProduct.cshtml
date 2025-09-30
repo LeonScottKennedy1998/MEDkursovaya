@@ -64,6 +64,7 @@
             <div class="form-group">
                 <label>Изображение продукта</label>
                 <input type="file" name="ImageFile" class="form-control" />
+                <span asp-validation-for="ImageUrl" class="text-danger"></span>
             </div>
             <button type="submit" class="btn btn-primary">Сохранить изменения</button>
         </form>

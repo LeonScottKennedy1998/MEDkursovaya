@@ -6,8 +6,13 @@ namespace Med.Models
     {
         [Key]
         public int UserID { get; set; }
+
+        [Required(ErrorMessage = "Не указана фамилия")]
+        public string LastName { get; set; }
+
         [Required(ErrorMessage = "Не указано имя")]
-        public string? NameUser { get; set; }
+        public string FirstName { get; set; }
+        public string? Patronymic { get; set; }
 
         [Required(ErrorMessage = "Не указан email")]
         [EmailAddress]

@@ -45,8 +45,116 @@ namespace Med.Controllers
             return View(data);
         }
 
-        // Методы для работы с пользователями
+        // Методы для работы с ролями
 
+        public IActionResult AddRole()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddRole(Role role)
+        {
+            if (!ModelState.IsValid) return View(role);
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PostAsJsonAsync($"{_apiService.BaseUrl}/api/roles/roles", role);
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("RoleName", errorMessage);
+                return View(role);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError("", "Произошла ошибка. Попробуйте позже.");
+                return View(role);
+            }
+
+            TempData["SuccessMessage"] = "Роль успешно добавлена!";
+            return RedirectToAction("AdminManage");
+        }
+
+        public async Task<IActionResult> EditRole(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/roles/roles/{id}");
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return View("Error");
+            }
+
+            var category = await response.Content.ReadFromJsonAsync<Role>();
+            return View(category);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EditRole(Role role)
+        {
+            if (!ModelState.IsValid)
+            {
+
+                return View(role);
+            }
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PutAsJsonAsync($"{_apiService.BaseUrl}/api/roles/roles/{role.RoleID}", role);
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("RoleName", errorMessage);
+                return View(role);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError("", "Произошла ошибка. Пожалуйста, попробуйте позже.");
+                return View(role);
+            }
+
+            return RedirectToAction("AdminManage");
+        }
+
+        public async Task<IActionResult> DeleteRole(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.DeleteAsync($"{_apiService.BaseUrl}/api/roles/roles/{id}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Роль не найдена.";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении роли.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Роль успешно удалена!";
+            }
+
+            return RedirectToAction("AdminManage");
+        }
+
+        // Методы для работы с пользователями
 
         public async Task<IActionResult> AddUser()
         {
@@ -80,7 +188,10 @@ namespace Med.Controllers
             if (response.StatusCode == HttpStatusCode.Conflict)
             {
                 var errorMessage = await response.Content.ReadAsStringAsync();
-                ModelState.AddModelError("", errorMessage);
+                if (errorMessage.Contains("email"))
+                    ModelState.AddModelError(nameof(user.Email), errorMessage);
+                else
+                    ModelState.AddModelError(nameof(user.Username), errorMessage);
                 ViewBag.Roles = await GetRolesFromApi();
                 return View(user);
             }
@@ -128,6 +239,17 @@ namespace Med.Controllers
             var client = await _apiService.CreateAuthenticatedClient(HttpContext);
             var response = await client.PutAsJsonAsync($"{_apiService.BaseUrl}/api/users/users/{user.UserID}", user);
 
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                if (errorMessage.Contains("email"))
+                    ModelState.AddModelError(nameof(user.Email), errorMessage);
+                else
+                    ModelState.AddModelError(nameof(user.Username), errorMessage);
+                ViewBag.Roles = await GetRolesFromApi();
+                return View(user);
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 ModelState.AddModelError("", "Произошла ошибка. Пожалуйста, попробуйте позже.");
@@ -135,6 +257,7 @@ namespace Med.Controllers
                 return View(user);
             }
 
+            TempData["SuccessMessage"] = "Пользователь успешно обновлён!";
             return RedirectToAction("AdminManage");
         }
 
@@ -145,11 +268,246 @@ namespace Med.Controllers
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError($"Error deleting user: {response.StatusCode}");
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Пользователь не найден.";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении пользователя.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Пользователь успешно удалён!";
+            }
+
+
+            return RedirectToAction("AdminManage");
+        }
+
+
+        // Методы для работы с категориями
+        public IActionResult AddCategory()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddCategory(Category category)
+        {
+            if (!ModelState.IsValid) return View(category);
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PostAsJsonAsync($"{_apiService.BaseUrl}/api/categories/categories", category);
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("CategoryName", errorMessage);
+                return View(category);
+            }
+
+
+            TempData["SuccessMessage"] = "Категория успешно добавлена!";
+            return RedirectToAction("AdminManage");
+        }
+
+        public async Task<IActionResult> EditCategory(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/categories/categories/{id}");
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return View("Error");
+            }
+
+            var category = await response.Content.ReadFromJsonAsync<Category>();
+            return View(category);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EditCategory(Category category)
+        {
+            if (!ModelState.IsValid)
+            {
+
+                return View(category);
+            }
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PutAsJsonAsync($"{_apiService.BaseUrl}/api/categories/categories/{category.CategoryID}", category);
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("CategoryName", errorMessage);
+                return View(category);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError("", "Произошла ошибка. Пожалуйста, попробуйте позже.");
+                return View(category);
+            }
+
+            TempData["SuccessMessage"] = "Категория успешно обновлена!";
+            return RedirectToAction("AdminManage");
+        }
+
+        public async Task<IActionResult> DeleteCategory(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.DeleteAsync($"{_apiService.BaseUrl}/api/categories/categories/{id}");
+
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Категория не найдена.";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении категории.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Категория успешно удалена!";
             }
 
             return RedirectToAction("AdminManage");
         }
+
+
+        // Методы для работы с поставщиками
+
+        public IActionResult AddSupplier()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddSupplier(Supplier supplier)
+        {
+            if (!ModelState.IsValid) return View(supplier);
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PostAsJsonAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers", supplier);
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("SupplierName", errorMessage);
+                return View(supplier);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError("", "Произошла ошибка. Попробуйте позже.");
+                return View(supplier);
+            }
+
+            TempData["SuccessMessage"] = "Поставщик успешно добавлен!";
+            return RedirectToAction("AdminManage");
+        }
+
+        public async Task<IActionResult> EditSupplier(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers/{id}");
+
+
+            
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return View("Error");
+            }
+
+            var supplier = await response.Content.ReadFromJsonAsync<Supplier>();
+            return View(supplier);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EditSupplier(Supplier supplier)
+        {
+            if (!ModelState.IsValid) return View(supplier);
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PutAsJsonAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers/{supplier.SupplierID}", supplier);
+
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError("SupplierName", errorMessage);
+                return View(supplier);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError("", "Произошла ошибка. Пожалуйста, попробуйте позже.");
+                return View(supplier);
+            }
+
+            TempData["SuccessMessage"] = "Поставщик успешно обновлён!";
+            return RedirectToAction("AdminManage");
+        }
+
+        public async Task<IActionResult> DeleteSupplier(int id)
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.DeleteAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers/{id}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Поставщик не найден.";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении поставщика.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Поставщик успешно удален!";
+            }
+
+            return RedirectToAction("AdminManage");
+        }
+
 
         // Методы для работы с продуктами
 
@@ -215,7 +573,7 @@ namespace Med.Controllers
                     return View(product);
                 }
 
-
+                TempData["SuccessMessage"] = "Продукт успешно добавлен!";
                 return RedirectToAction("AdminManage");
             }
             catch (Exception ex)
@@ -294,6 +652,7 @@ namespace Med.Controllers
                     return View(product);
                 }
 
+                TempData["SuccessMessage"] = "Продукт успешно обновлён!";
                 return RedirectToAction("AdminManage");
             }
             catch (Exception ex)
@@ -310,7 +669,24 @@ namespace Med.Controllers
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError($"Error deleting products: {response.StatusCode}");
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Продукт не найдена.";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении продукта.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Продукт успешно удален!";
             }
 
             return RedirectToAction("AdminManage");
@@ -344,6 +720,7 @@ namespace Med.Controllers
                 return View(order);
             }
 
+            TempData["SuccessMessage"] = "Заказ успешно добавлен!";
             return RedirectToAction("AdminManage");
         }
 
@@ -392,6 +769,7 @@ namespace Med.Controllers
                 return View(order);
             }
 
+            TempData["SuccessMessage"] = "Заказ успешно обновлён!";
             return RedirectToAction("AdminManage");
         }
 
@@ -402,7 +780,24 @@ namespace Med.Controllers
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError($"Error deleting orders: {response.StatusCode}");
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Заказ не найден.";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении заказа.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Заказ успешно удалён!";
             }
 
             return RedirectToAction("AdminManage");
@@ -440,6 +835,7 @@ namespace Med.Controllers
                 return View(orderDetails);
             }
 
+            TempData["SuccessMessage"] = "Детали заказа успешно добавлены!";
             return RedirectToAction("AdminManage");
         }
 
@@ -487,6 +883,7 @@ namespace Med.Controllers
                 return View(orderdetail);
             }
 
+            TempData["SuccessMessage"] = "Детали заказа успешно обновлены!";
             return RedirectToAction("AdminManage");
         }
 
@@ -497,263 +894,32 @@ namespace Med.Controllers
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError($"Error deleting orderdetails: {response.StatusCode}");
-            }
-
-            return RedirectToAction("AdminManage");
-        }
-
-
-        // Методы для работы с категориями
-        public IActionResult AddCategory()
-        {
-            return View();
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> AddCategory(Category category)
-        {
-            if (!ModelState.IsValid) return View(category);
-
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.PostAsJsonAsync($"{_apiService.BaseUrl}/api/categories/categories", category);
-
-            if (response.StatusCode == HttpStatusCode.Conflict)
-            {
                 var errorMessage = await response.Content.ReadAsStringAsync();
-                ModelState.AddModelError("CategoryName", errorMessage);
-                return View(category);
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    TempData["ErrorMessage"] = errorMessage;
+                }
+                else if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    TempData["ErrorMessage"] = "Детали заказа не найдена.";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Произошла ошибка при удалении деталей заказа.";
+                }
             }
-
-            if (!response.IsSuccessStatusCode)
+            else
             {
-                ModelState.AddModelError("", "Произошла ошибка. Попробуйте позже.");
-                return View(category);
-            }
-
-            TempData["SuccessMessage"] = "Категория успешно добавлена!";
-            return RedirectToAction("AdminManage");
-        }
-
-        public async Task<IActionResult> EditCategory(int id)
-        {
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/categories/categories/{id}");
-
-            if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                return NotFound();
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                return View("Error");
-            }
-
-            var category = await response.Content.ReadFromJsonAsync<Category>();
-            return View(category);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> EditCategory(Category category)
-        {
-            if (!ModelState.IsValid)
-            {
-
-                return View(category);
-            }
-
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.PutAsJsonAsync($"{_apiService.BaseUrl}/api/categories/categories/{category.CategoryID}", category);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                ModelState.AddModelError("", "Произошла ошибка. Пожалуйста, попробуйте позже.");
-                return View(category);
-            }
-
-            return RedirectToAction("AdminManage");
-        }
-
-        public async Task<IActionResult> DeleteCategory(int id)
-        {
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.DeleteAsync($"{_apiService.BaseUrl}/api/categories/categories/{id}");
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogError($"Error deleting categories: {response.StatusCode}");
+                TempData["SuccessMessage"] = "Детали заказа успешно удалена!";
             }
 
             return RedirectToAction("AdminManage");
         }
 
 
-        // Методы для работы с поставщиками
-
-        public IActionResult AddSupplier()
-        {
-            return View();
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> AddSupplier(Supplier supplier)
-        {
-            if (!ModelState.IsValid) return View(supplier);
-
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.PostAsJsonAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers", supplier);
-
-            if (response.StatusCode == HttpStatusCode.Conflict)
-            {
-                var errorMessage = await response.Content.ReadAsStringAsync();
-                ModelState.AddModelError("SupplierName", errorMessage);
-                return View(supplier);
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                ModelState.AddModelError("", "Произошла ошибка. Попробуйте позже.");
-                return View(supplier);
-            }
-
-            TempData["SuccessMessage"] = "Поставщик успешно добавлен!";
-            return RedirectToAction("AdminManage");
-        }
-
-        public async Task<IActionResult> EditSupplier(int id)
-        {
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers/{id}");
-
-            if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                return NotFound();
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                return View("Error");
-            }
-
-            var supplier = await response.Content.ReadFromJsonAsync<Supplier>();
-            return View(supplier);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> EditSupplier(Supplier supplier)
-        {
-            if (!ModelState.IsValid) return View(supplier);
-
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.PutAsJsonAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers/{supplier.SupplierID}", supplier);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                ModelState.AddModelError("", "Произошла ошибка. Пожалуйста, попробуйте позже.");
-                return View(supplier);
-            }
-
-            return RedirectToAction("AdminManage");
-        }
-
-        public async Task<IActionResult> DeleteSupplier(int id)
-        {
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.DeleteAsync($"{_apiService.BaseUrl}/api/suppliers/suppliers/{id}");
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogError($"Error deleting supplier: {response.StatusCode}");
-            }
-
-            return RedirectToAction("AdminManage");
-        }
-
-        // Методы для работы с ролями
-
-        public IActionResult AddRole()
-        {
-            return View();
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> AddRole(Role role)
-        {
-            if (!ModelState.IsValid) return View(role);
-
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.PostAsJsonAsync($"{_apiService.BaseUrl}/api/roles/roles", role);
-
-            if (response.StatusCode == HttpStatusCode.Conflict)
-            {
-                var errorMessage = await response.Content.ReadAsStringAsync();
-                ModelState.AddModelError("RoleName", errorMessage);
-                return View(role);
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                ModelState.AddModelError("", "Произошла ошибка. Попробуйте позже.");
-                return View(role);
-            }
-
-            TempData["SuccessMessage"] = "Роль успешно добавлена!";
-            return RedirectToAction("AdminManage");
-        }
-
-        public async Task<IActionResult> EditRole(int id)
-        {
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.GetAsync($"{_apiService.BaseUrl}/api/roles/roles/{id}");
-
-            if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                return NotFound();
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                return View("Error");
-            }
-
-            var category = await response.Content.ReadFromJsonAsync<Role>();
-            return View(category);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> EditRole(Role role)
-        {
-            if (!ModelState.IsValid)
-            {
-
-                return View(role);
-            }
-
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.PutAsJsonAsync($"{_apiService.BaseUrl}/api/roles/roles/{role.RoleID}", role);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                ModelState.AddModelError("", "Произошла ошибка. Пожалуйста, попробуйте позже.");
-                return View(role);
-            }
-
-            return RedirectToAction("AdminManage");
-        }
-
-        public async Task<IActionResult> DeleteRole(int id)
-        {
-            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-            var response = await client.DeleteAsync($"{_apiService.BaseUrl}/api/roles/roles/{id}");
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogError($"Error deleting roles: {response.StatusCode}");
-            }
-
-            return RedirectToAction("AdminManage");
-        }
+       
+        
 
         public async Task<IActionResult> AuditLog()
         {
@@ -769,8 +935,6 @@ namespace Med.Controllers
             var logs = await response.Content.ReadFromJsonAsync<List<AuditLog>>() ?? new List<AuditLog>();
             return View(logs);
         }
-
-
 
 
 

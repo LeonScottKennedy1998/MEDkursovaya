@@ -1,6 +1,7 @@
 ﻿using MedAPI.Models;
 using MedAPI.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -48,7 +49,9 @@ namespace MedAPI.Controllers
                 {
                     user.UserID,
                     user.Username,
-                    user.NameUser,
+                    user.LastName,
+                    user.FirstName,
+                    user.Patronymic,
                     Role = role
                 }
             });
@@ -60,7 +63,7 @@ namespace MedAPI.Controllers
             var claims = new[]
             {
             new Claim(ClaimTypes.NameIdentifier, user.UserID.ToString()),
-            new Claim("FullName", user.NameUser),
+            new Claim("FullName", $"{user.LastName} {user.FirstName} {user.Patronymic}"),
             new Claim(ClaimTypes.Role, role)
 
         };
@@ -91,18 +94,21 @@ namespace MedAPI.Controllers
             if (await _context.Users.AnyAsync(u => u.Username == model.Username))
                 return BadRequest(new { Message = "Этот логин уже используется." });
 
-            var user = new User
-            {
-                NameUser = model.NameUser,
-                Email = model.Email,
-                Username = model.Username,
-                PasswordUser = BCrypt.Net.BCrypt.HashPassword(model.PasswordUser),
-                AddressUser = model.AddressUser,
-                RoleID = 2
-            };
+            model.RoleID = 2;
 
-            _context.Users.Add(user);
-            await _context.SaveChangesAsync();
+            var hashedPassword = BCrypt.Net.BCrypt.HashPassword(model.PasswordUser);
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            await SetSessionUserIdAsync();
+
+            await _context.Database.ExecuteSqlRawAsync(
+                @"INSERT INTO Users (LastName, FirstName, Patronymic, Email, Username, AddressUser, RoleID, PasswordUser)
+                VALUES ({0},{1},{2},{3},{4},{5},{6},{7})",
+                model.LastName, model.FirstName, model.Patronymic, model.Email, model.Username, model.AddressUser, model.RoleID, hashedPassword
+            );
+
+            await transaction.CommitAsync();
 
             return Ok(new { Message = "Регистрация прошла успешно" });
         }
@@ -119,15 +125,20 @@ namespace MedAPI.Controllers
 
             user.ResetToken = token;
             user.ResetTokenExpiry = DateTime.UtcNow.AddHours(1);
-            await _context.SaveChangesAsync();
+            await _context.Database.ExecuteSqlRawAsync(
+                @"UPDATE Users
+                  SET ResetToken = {0}, ResetTokenExpiry = {1}
+                  WHERE UserID = {2}",
+                token, DateTime.UtcNow.AddHours(1), user.UserID
+            );
 
-            var resetLink = $"{_config["AppSettings:FrontendUrl"]}/AccountAdminManager/ResetPassword?email={user.Email}&token={token}";
+            var resetLink = $"{_config["AppSettings:FrontendUrl"]}/Auth/ResetPassword?email={user.Email}&token={token}";
 
             var emailBody = $@"
-        <h3>Сброс пароля</h3>
-        <p>Для сброса пароля перейдите по ссылке:</p>
-        <a href='{resetLink}'>Сбросить пароль</a>
-        <p>Ссылка действительна 1 час.</p>";
+                <h3>Сброс пароля</h3>
+                <p>Для сброса пароля перейдите по ссылке:</p>
+                <a href='{resetLink}'>Сбросить пароль</a>
+                <p>Ссылка действительна 1 час.</p>";
 
             await _emailService.SendEmailAsync(user.Email, "Сброс пароля - Медятина", emailBody);
 
@@ -145,12 +156,28 @@ namespace MedAPI.Controllers
             if (user == null)
                 return BadRequest(new { Message = "Неверный или просроченный токен." });
 
-            user.PasswordUser = BCrypt.Net.BCrypt.HashPassword(model.NewPassword);
-            user.ResetToken = null;
-            user.ResetTokenExpiry = null;
-            await _context.SaveChangesAsync();
+            var passwordHash = BCrypt.Net.BCrypt.HashPassword(model.NewPassword);
+            await _context.Database.ExecuteSqlRawAsync(
+             @"UPDATE Users 
+               SET PasswordUser = {0}, ResetToken = NULL, ResetTokenExpiry = NULL
+               WHERE UserID = {1}"
+                 ,
+             passwordHash, user.UserID
+         );
 
             return Ok();
+        }
+
+        private async Task SetSessionUserIdAsync()
+        {
+            if (User.Identity.IsAuthenticated)
+            {
+                var currentUserId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier).Value);
+                await _context.Database.ExecuteSqlRawAsync(
+                    "EXEC sp_set_session_context @key=N'UserID', @value=@UserID",
+                    new Microsoft.Data.SqlClient.SqlParameter("@UserID", currentUserId)
+                );
+            }
         }
 
 

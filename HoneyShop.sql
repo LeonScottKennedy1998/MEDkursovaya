@@ -12,7 +12,9 @@ GO
 
 CREATE TABLE Users (
     UserID INT PRIMARY KEY IDENTITY(1,1),
-    NameUser NVARCHAR (100) NOT NULL,
+    LastName NVARCHAR(50) NOT NULL,
+    FirstName NVARCHAR(50) NOT NULL,
+    Patronymic NVARCHAR(50) NULL,
     Email NVARCHAR(100) UNIQUE NOT NULL,
 	Username NVARCHAR(50) UNIQUE NOT NULL,
     PasswordUser NVARCHAR(100) NOT NULL,
@@ -39,12 +41,11 @@ CREATE TABLE Suppliers (
 );
 GO
 
-
 CREATE TABLE Products (
     ProductID INT PRIMARY KEY IDENTITY(1,1),
     NameProduct NVARCHAR(100) NOT NULL,
     DescriptionProduct NVARCHAR(500) NOT NULL,
-    Price DECIMAL(10,2) NOT NULL,
+    Price DECIMAL(10,2) NOT NULL CHECK (Price > 0),
     CategoryID INT NOT NULL FOREIGN KEY REFERENCES Categories(CategoryID) ON DELETE CASCADE,
     SupplierID INT NOT NULL FOREIGN KEY REFERENCES Suppliers(SupplierID) ON DELETE CASCADE,
     Stock INT NOT NULL,
@@ -63,7 +64,7 @@ CREATE TABLE OrderDetails (
     OrderDetailID INT PRIMARY KEY IDENTITY(1,1),
     OrderID INT NOT NULL FOREIGN KEY REFERENCES Orders(OrderID) ON DELETE CASCADE,
     ProductID INT NOT NULL FOREIGN KEY REFERENCES Products(ProductID) ON DELETE CASCADE,
-    Quantity INT NOT NULL,
+    Quantity INT NOT NULL CHECK (Quantity > 0),
     TotalPrice DECIMAL(10,2) NOT NULL
 );
 GO
@@ -79,15 +80,15 @@ CREATE TABLE Reviews (
 );
 GO
 
-CREATE TABLE AuditLog (
+CREATE TABLE AuditLogs (
     AuditID INT PRIMARY KEY IDENTITY(1,1),
-    TableName NVARCHAR(100) NOT NULL,
-    RecordID INT NOT NULL,
-    Operation NVARCHAR(10) NOT NULL,
-    OldValue NVARCHAR(MAX),
-    NewValue NVARCHAR(MAX),
-    ChangedBy NVARCHAR(100) NOT NULL,
-    ChangedAt DATETIME DEFAULT GETDATE()
+    TableName NVARCHAR(100) NOT NULL,         
+    RecordID INT NOT NULL,                    
+    Operation NVARCHAR(10) NOT NULL,          
+    OldValue NVARCHAR(MAX) NULL,         
+    NewValue NVARCHAR(MAX) NULL,              
+    ChangedByUserID INT NULL FOREIGN KEY (ChangedByUserID) REFERENCES Users(UserID) ON DELETE SET NULL,             
+    ChangedAt DATETIME DEFAULT GETDATE(),
 );
 GO
 
@@ -128,12 +129,12 @@ VALUES
 GO
 select * from Users
 
-INSERT INTO Users (NameUser, Email, Username, PasswordUser, AddressUser, RoleID)
+INSERT INTO Users (LastName, FirstName, Patronymic, Email, Username, PasswordUser, AddressUser, RoleID)
 VALUES
-    ('Иван Иванов', 'ivan@mail.com', 'ivan_ivanov', 'ivanbolvan', 'ул. Ленина, д. 10', 2),
-    ('Мария Петрова', 'maria@mail.com','masha_petrova', 'vashamasha', 'ул. Гагарина, д. 25', 2),
-    ('Алексей Сидоров', 'alexey@mail.com', 'alexey_sidorov','lexakartoxa', 'ул. Советская, д. 30', 2),
-	('Пётр Сергеев', 'petr@mail.ru', 'petr_sergeev','petyapyatka', 'ул. Плеханова, д.16', 2);
+    ('Иванов', 'Иван', 'Иванович', 'ivan@mail.com', 'ivan_ivanov', 'ivanbolvan', 'ул. Ленина, д. 10', 2),
+    ('Петрова', 'Мария', NULL, 'maria@mail.com', 'masha_petrova', 'vashamasha', 'ул. Гагарина, д. 25', 2),
+    ('Сидоров', 'Алексей', NULL, 'alexey@mail.com', 'alexey_sidorov', 'lexakartoxa', 'ул. Советская, д. 30', 2),
+    ('Сергеев', 'Пётр', 'Сергеевич', 'petr@mail.ru', 'petr_sergeev', 'petyapyatka', 'ул. Плеханова, д.16', 2);
 GO
 
 INSERT INTO Products (NameProduct, DescriptionProduct, Price, CategoryID, SupplierID, Stock, ImageUrl)
@@ -192,6 +193,21 @@ VALUES
     (4, 5, 1, 600.00);  -- 1 банка мёда с орехами
 GO
 
+-- CRUD
+
+-- CREATE
+INSERT INTO Categories (CategoryName) VALUES ('Тестовый мед');
+
+-- READ
+SELECT * FROM Categories;
+
+-- UPDATE
+UPDATE Categories SET CategoryName = 'Новый тестовый мед' WHERE CategoryName = 'Тестовый мед';
+
+-- DELETE
+DELETE FROM Categories WHERE CategoryName = 'Новый тестовый мед';
+
+
 SELECT * FROM Users;
 GO
 
@@ -201,9 +217,14 @@ GO
 SELECT * FROM Categories;
 GO
 
+SELECT * FROM Orders;
+GO
+
 SELECT * FROM Reviews;
 GO
 
+
+-- Представления
 CREATE VIEW vw_SalesByProduct AS
 SELECT 
     p.NameProduct,
@@ -232,7 +253,526 @@ JOIN Products p ON od.ProductID = p.ProductID
 GROUP BY u.Username, o.OrderID, o.OrderDate;
 GO
 
-
 SELECT * FROM vw_UserOrders;
 GO
 
+
+-- Хранимые процедуры
+
+-- 1. Общая сумма заказов пользователя
+CREATE OR ALTER PROCEDURE GetUserTotalOrders
+    @UserID INT
+AS
+BEGIN
+    SELECT u.Username, SUM(od.TotalPrice) AS TotalSpent
+    FROM Users u
+    JOIN Orders o ON u.UserID = o.UserID
+    JOIN OrderDetails od ON o.OrderID = od.OrderID
+    WHERE u.UserID = @UserID
+    GROUP BY u.Username;
+END;
+GO
+
+EXEC GetUserTotalOrders @UserID = 8;
+GO
+
+
+-- 2. Массовое обновление остатков
+CREATE OR ALTER PROCEDURE UpdateStock
+    @ProductID INT,
+    @Quantity INT
+AS
+BEGIN
+    UPDATE Products
+    SET Stock = Stock - @Quantity
+    WHERE ProductID = @ProductID;
+END;
+GO
+
+EXEC UpdateStock @ProductID = 9, @Quantity = 3;
+GO
+
+-- 3. Добавление отзыва (с валидацией)
+CREATE OR ALTER PROCEDURE AddReview
+    @UserID INT,
+    @ProductID INT,
+    @Rating INT,
+    @ReviewText NVARCHAR(MAX)
+AS
+BEGIN
+    IF @Rating < 1 OR @Rating > 5
+    BEGIN
+        RAISERROR('Рейтинг должен быть от 1 до 5', 16, 1);
+        RETURN;
+    END;
+
+    INSERT INTO Reviews (UserID, ProductID, Rating, ReviewText)
+    VALUES (@UserID, @ProductID, @Rating, @ReviewText);
+END;
+GO
+
+EXEC AddReview 
+    @UserID = 8, 
+    @ProductID = 1, 
+    @Rating = 4, 
+    @ReviewText = N'Отличный продукт!';
+GO
+
+-- Триггеры
+
+CREATE OR ALTER TRIGGER trg_Users_Audit
+ON Users
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @ChangedBy INT = CAST(SESSION_CONTEXT(N'UserID') AS INT);
+
+    -- INSERT
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, NewValue, ChangedByUserID)
+    SELECT 
+        'Users',
+        i.UserID,
+        'INSERT',
+        CONCAT(
+        'LastName=', ISNULL(i.LastName,''), 
+        ', FirstName=', ISNULL(i.FirstName,''), 
+        ', Patronymic=', ISNULL(i.Patronymic,''), 
+        ', Email=', ISNULL(i.Email,''), 
+        ', Username=', ISNULL(i.Username,''), 
+        ', AddressUser=', ISNULL(i.AddressUser,''), 
+        ', RoleID=', ISNULL(CAST(i.RoleID AS NVARCHAR(10)),'')),
+        @ChangedBy
+    FROM inserted i
+    LEFT JOIN deleted d ON i.UserID = d.UserID
+    WHERE d.UserID IS NULL;
+
+    -- UPDATE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, NewValue, ChangedByUserID)
+    SELECT 
+        'Users',
+        i.UserID,
+        'UPDATE',
+        CONCAT(
+        'LastName=', ISNULL(d.LastName,''), 
+        ', FirstName=', ISNULL(d.FirstName,''), 
+        ', Patronymic=', ISNULL(d.Patronymic,''), 
+        ', Email=', ISNULL(d.Email,''), 
+        ', Username=', ISNULL(d.Username,''), 
+        ', AddressUser=', ISNULL(d.AddressUser,''),
+        ', RoleID=', ISNULL(CAST(d.RoleID AS NVARCHAR(10)),'')),
+        CONCAT(
+        'LastName=', ISNULL(i.LastName,''), 
+        ', FirstName=', ISNULL(i.FirstName,''), 
+        ', Patronymic=', ISNULL(i.Patronymic,''), 
+        ', Email=', ISNULL(i.Email,''), 
+        ', Username=', ISNULL(i.Username,''), 
+        ', AddressUser=', ISNULL(i.AddressUser,''), 
+        ', RoleID=', ISNULL(CAST(i.RoleID AS NVARCHAR(10)),'')),
+        @ChangedBy
+    FROM inserted i
+    JOIN deleted d ON i.UserID = d.UserID;
+
+    -- DELETE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, ChangedByUserID)
+    SELECT 
+        'Users',
+        d.UserID,
+        'DELETE',
+        CONCAT(
+        'LastName=', ISNULL(d.LastName,''), 
+        ', FirstName=', ISNULL(d.FirstName,''), 
+        ', Patronymic=', ISNULL(d.Patronymic,''), 
+        ', Email=', ISNULL(d.Email,''), 
+        ', Username=', ISNULL(d.Username,''), 
+        ', AddressUser=', ISNULL(d.AddressUser,''), 
+        ', RoleID=', ISNULL(CAST(d.RoleID AS NVARCHAR(10)),'')),
+        @ChangedBy
+    FROM deleted d
+    LEFT JOIN inserted i ON i.UserID = d.UserID
+    WHERE i.UserID IS NULL;
+END;
+GO
+
+
+CREATE OR ALTER TRIGGER trg_Roles_Audit
+ON Roles
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @ChangedBy INT = CAST(SESSION_CONTEXT(N'UserID') AS INT);
+
+    -- INSERT
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, NewValue, ChangedByUserID)
+    SELECT 
+        'Roles',
+        i.RoleID,
+        'INSERT',
+        CONCAT(
+		'RoleName=', ISNULL(i.RoleName, '')),
+        @ChangedBy
+    FROM inserted i
+    LEFT JOIN deleted d ON i.RoleID = d.RoleID
+    WHERE d.RoleID IS NULL;
+
+    -- UPDATE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, NewValue, ChangedByUserID)
+    SELECT 
+        'Roles',
+        i.RoleID,
+        'UPDATE',
+        CONCAT(
+		'RoleName=', ISNULL(d.RoleName, '')),
+        CONCAT(
+		'RoleName=', ISNULL(i.RoleName, '')),
+        @ChangedBy
+    FROM inserted i
+    JOIN deleted d ON i.RoleID = d.RoleID;
+
+    -- DELETE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, ChangedByUserID)
+    SELECT 
+        'Roles',
+        d.RoleID,
+        'DELETE',
+        CONCAT(
+		'RoleName=', ISNULL(d.RoleName, '')),
+        @ChangedBy
+    FROM deleted d
+    LEFT JOIN inserted i ON i.RoleID = d.RoleID
+    WHERE i.RoleID IS NULL;
+END;
+GO
+
+CREATE OR ALTER TRIGGER trg_Categories_Audit
+ON Categories
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @ChangedBy INT = CAST(SESSION_CONTEXT(N'UserID') AS INT);
+
+    -- INSERT
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, NewValue, ChangedByUserID)
+    SELECT 
+        'Categories',
+        i.CategoryID,
+        'INSERT',
+        CONCAT(
+		'CategoryName=', ISNULL(i.CategoryName, '')),
+        @ChangedBy
+    FROM inserted i
+    LEFT JOIN deleted d ON i.CategoryID = d.CategoryID
+    WHERE d.CategoryID IS NULL;
+
+    -- UPDATE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, NewValue, ChangedByUserID)
+    SELECT 
+        'Categories',
+        i.CategoryID,
+        'UPDATE',
+        CONCAT(
+		'CategoryName=', ISNULL(d.CategoryName, '')),
+        CONCAT(
+		'CategoryName=', ISNULL(i.CategoryName, '')),
+        @ChangedBy
+    FROM inserted i
+    JOIN deleted d ON i.CategoryID = d.CategoryID;
+
+    -- DELETE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, ChangedByUserID)
+    SELECT 
+        'Categories',
+        d.CategoryID,
+        'DELETE',
+        CONCAT(
+		'CategoryName=', ISNULL(d.CategoryName, '')),
+        @ChangedBy
+    FROM deleted d
+    LEFT JOIN inserted i ON i.CategoryID = d.CategoryID
+    WHERE i.CategoryID IS NULL;
+END;
+GO
+
+
+CREATE OR ALTER TRIGGER trg_Suppliers_Audit
+ON Suppliers
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @ChangedBy INT = CAST(SESSION_CONTEXT(N'UserID') AS INT);
+
+    -- INSERT
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, NewValue, ChangedByUserID)
+    SELECT 
+        'Suppliers',
+        i.SupplierID,
+        'INSERT',
+        CONCAT(
+		'SupplierName=', ISNULL(i.SupplierName,''), 
+		', ContactName=', ISNULL(i.ContactName,''), 
+		', Email=', ISNULL(i.Email,''), 
+		', Phone=', ISNULL(i.Phone,''), 
+		', AddressS=', ISNULL(i.AddressS, '')),
+        @ChangedBy
+    FROM inserted i
+    LEFT JOIN deleted d ON i.SupplierID = d.SupplierID
+    WHERE d.SupplierID IS NULL;
+
+    -- UPDATE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, NewValue, ChangedByUserID)
+    SELECT 
+        'Suppliers',
+        i.SupplierID,
+        'UPDATE',
+        CONCAT(
+		'SupplierName=', ISNULL(d.SupplierName,''), 
+		', ContactName=', ISNULL(d.ContactName,''), 
+		', Email=', ISNULL(d.Email,''), 
+		', Phone=', ISNULL(d.Phone,''),
+		', AddressS=', ISNULL(d.AddressS, '')),
+        CONCAT(
+		'SupplierName=', ISNULL(i.SupplierName,''), 
+		', ContactName=', ISNULL(i.ContactName,''), 
+		', Email=', ISNULL(i.Email,''), 
+		', Phone=', ISNULL(i.Phone,''), 
+		', AddressS=', ISNULL(i.AddressS ,'')),
+        @ChangedBy
+    FROM inserted i
+    JOIN deleted d ON i.SupplierID = d.SupplierID;
+
+    -- DELETE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, ChangedByUserID)
+    SELECT 
+        'Suppliers',
+        d.SupplierID,
+        'DELETE',
+        CONCAT('SupplierName=', ISNULL(d.SupplierName,''), 
+		', ContactName=', ISNULL(d.ContactName,''), 
+		', Email=', ISNULL(d.Email,''), 
+		', Phone=', ISNULL(d.Phone,''), 
+		', AddressS=', ISNULL(d.AddressS,'')),
+        @ChangedBy
+    FROM deleted d
+    LEFT JOIN inserted i ON i.SupplierID = d.SupplierID
+    WHERE i.SupplierID IS NULL;
+END;
+GO
+
+CREATE OR ALTER TRIGGER trg_Products_Audit
+ON Products
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @ChangedBy INT = CAST(SESSION_CONTEXT(N'UserID') AS INT);
+
+    -- INSERT
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, NewValue, ChangedByUserID)
+    SELECT 
+        'Products',
+        i.ProductID,
+        'INSERT',
+        CONCAT(
+            'NameProduct=', ISNULL(i.NameProduct,''), 
+			', DescriptionProduct=', ISNULL(i.DescriptionProduct,''),
+            ', Price=', ISNULL(CAST(i.Price AS NVARCHAR(20)),''), 
+            ', Stock=', ISNULL(CAST(i.Stock AS NVARCHAR(20)),''), 
+			', ImageUrl=', ISNULL(i.ImageUrl,''),
+            ', CategoryID=', ISNULL(CAST(i.CategoryID AS NVARCHAR(10)),''), 
+            ', SupplierID=', ISNULL(CAST(i.SupplierID AS NVARCHAR(10)),'')
+        ),
+        @ChangedBy
+    FROM inserted i
+    LEFT JOIN deleted d ON i.ProductID = d.ProductID
+    WHERE d.ProductID IS NULL;
+
+    -- UPDATE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, NewValue, ChangedByUserID)
+    SELECT 
+        'Products',
+        i.ProductID,
+        'UPDATE',
+        CONCAT(
+            'NameProduct=', ISNULL(d.NameProduct,''), 
+			', DescriptionProduct=', ISNULL(d.DescriptionProduct,''),
+            ', Price=', ISNULL(CAST(d.Price AS NVARCHAR(20)),''), 
+            ', Stock=', ISNULL(CAST(d.Stock AS NVARCHAR(20)),''), 
+			', ImageUrl=', ISNULL(d.ImageUrl,''),
+            ', CategoryID=', ISNULL(CAST(d.CategoryID AS NVARCHAR(10)),''), 
+            ', SupplierID=', ISNULL(CAST(d.SupplierID AS NVARCHAR(10)),'')
+        ),
+        CONCAT(
+            'NameProduct=', ISNULL(i.NameProduct,''), 
+			', DescriptionProduct=', ISNULL(i.DescriptionProduct,''),
+            ', Price=', ISNULL(CAST(i.Price AS NVARCHAR(20)),''), 
+            ', Stock=', ISNULL(CAST(i.Stock AS NVARCHAR(20)),''), 
+			', ImageUrl=', ISNULL(i.ImageUrl,''),
+            ', CategoryID=', ISNULL(CAST(i.CategoryID AS NVARCHAR(10)),''), 
+            ', SupplierID=', ISNULL(CAST(i.SupplierID AS NVARCHAR(10)),'')
+        ),
+        @ChangedBy
+    FROM inserted i
+    JOIN deleted d ON i.ProductID = d.ProductID;
+
+    -- DELETE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, ChangedByUserID)
+    SELECT 
+        'Products',
+        d.ProductID,
+        'DELETE',
+        CONCAT(
+            'NameProduct=', ISNULL(d.NameProduct,''), 
+			', DescriptionProduct=', ISNULL(d.DescriptionProduct,''),
+            ', Price=', ISNULL(CAST(d.Price AS NVARCHAR(20)),''), 
+            ', Stock=', ISNULL(CAST(d.Stock AS NVARCHAR(20)),''), 
+			', ImageUrl=', ISNULL(d.ImageUrl,''),
+            ', CategoryID=', ISNULL(CAST(d.CategoryID AS NVARCHAR(10)),''), 
+            ', SupplierID=', ISNULL(CAST(d.SupplierID AS NVARCHAR(10)),'')
+        ),
+        @ChangedBy
+    FROM deleted d
+    LEFT JOIN inserted i ON i.ProductID = d.ProductID
+    WHERE i.ProductID IS NULL;
+END;
+GO
+
+-- Триггер для Orders
+CREATE OR ALTER TRIGGER trg_Orders_Audit
+ON Orders
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @ChangedBy INT = CAST(SESSION_CONTEXT(N'UserID') AS INT);
+
+    -- INSERT
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, NewValue, ChangedByUserID)
+    SELECT 
+        'Orders',
+        i.OrderID,
+        'INSERT',
+        CONCAT(
+            'UserID=', ISNULL(CAST(i.UserID AS NVARCHAR(10)), ''),
+            ', OrderDate=', ISNULL(CONVERT(NVARCHAR(30), i.OrderDate, 126), '')
+        ),
+        @ChangedBy
+    FROM inserted i
+    LEFT JOIN deleted d ON i.OrderID = d.OrderID
+    WHERE d.OrderID IS NULL;
+
+    -- UPDATE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, NewValue, ChangedByUserID)
+    SELECT 
+        'Orders',
+        i.OrderID,
+        'UPDATE',
+        CONCAT(
+            'UserID=', ISNULL(CAST(d.UserID AS NVARCHAR(10)), ''),
+            ', OrderDate=', ISNULL(CONVERT(NVARCHAR(30), d.OrderDate, 126), '')
+        ),
+        CONCAT(
+            'UserID=', ISNULL(CAST(i.UserID AS NVARCHAR(10)), ''),
+            ', OrderDate=', ISNULL(CONVERT(NVARCHAR(30), i.OrderDate, 126), '')
+        ),
+        @ChangedBy
+    FROM inserted i
+    JOIN deleted d ON i.OrderID = d.OrderID;
+
+    -- DELETE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, ChangedByUserID)
+    SELECT 
+        'Orders',
+        d.OrderID,
+        'DELETE',
+        CONCAT(
+            'UserID=', ISNULL(CAST(d.UserID AS NVARCHAR(10)), ''),
+            ', OrderDate=', ISNULL(CONVERT(NVARCHAR(30), d.OrderDate, 126), '')
+        ),
+        @ChangedBy
+    FROM deleted d
+    LEFT JOIN inserted i ON i.OrderID = d.OrderID
+    WHERE i.OrderID IS NULL;
+END;
+GO
+
+-- Триггер для OrderDetails
+CREATE OR ALTER TRIGGER trg_OrderDetails_Audit
+ON OrderDetails
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @ChangedBy INT = CAST(SESSION_CONTEXT(N'UserID') AS INT);
+
+    -- INSERT
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, NewValue, ChangedByUserID)
+    SELECT 
+        'OrderDetails',
+        i.OrderDetailID,
+        'INSERT',
+        CONCAT(
+            'OrderID=', ISNULL(CAST(i.OrderID AS NVARCHAR(10)), ''),
+            ', ProductID=', ISNULL(CAST(i.ProductID AS NVARCHAR(10)), ''),
+            ', Quantity=', ISNULL(CAST(i.Quantity AS NVARCHAR(10)), ''),
+            ', TotalPrice=', ISNULL(CAST(i.TotalPrice AS NVARCHAR(20)), '')
+        ),
+        @ChangedBy
+    FROM inserted i
+    LEFT JOIN deleted d ON i.OrderDetailID = d.OrderDetailID
+    WHERE d.OrderDetailID IS NULL;
+
+    -- UPDATE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, NewValue, ChangedByUserID)
+    SELECT 
+        'OrderDetails',
+        i.OrderDetailID,
+        'UPDATE',
+        CONCAT(
+            'OrderID=', ISNULL(CAST(d.OrderID AS NVARCHAR(10)), ''),
+            ', ProductID=', ISNULL(CAST(d.ProductID AS NVARCHAR(10)), ''),
+            ', Quantity=', ISNULL(CAST(d.Quantity AS NVARCHAR(10)), ''),
+            ', TotalPrice=', ISNULL(CAST(d.TotalPrice AS NVARCHAR(20)), '')
+        ),
+        CONCAT(
+            'OrderID=', ISNULL(CAST(i.OrderID AS NVARCHAR(10)), ''),
+            ', ProductID=', ISNULL(CAST(i.ProductID AS NVARCHAR(10)), ''),
+            ', Quantity=', ISNULL(CAST(i.Quantity AS NVARCHAR(10)), ''),
+            ', TotalPrice=', ISNULL(CAST(i.TotalPrice AS NVARCHAR(20)), '')
+        ),
+        @ChangedBy
+    FROM inserted i
+    JOIN deleted d ON i.OrderDetailID = d.OrderDetailID;
+
+    -- DELETE
+    INSERT INTO AuditLogs (TableName, RecordID, Operation, OldValue, ChangedByUserID)
+    SELECT 
+        'OrderDetails',
+        d.OrderDetailID,
+        'DELETE',
+        CONCAT(
+            'OrderID=', ISNULL(CAST(d.OrderID AS NVARCHAR(10)), ''),
+            ', ProductID=', ISNULL(CAST(d.ProductID AS NVARCHAR(10)), ''),
+            ', Quantity=', ISNULL(CAST(d.Quantity AS NVARCHAR(10)), ''),
+            ', TotalPrice=', ISNULL(CAST(d.TotalPrice AS NVARCHAR(20)), '')
+        ),
+        @ChangedBy
+    FROM deleted d
+    LEFT JOIN inserted i ON i.OrderDetailID = d.OrderDetailID
+    WHERE i.OrderDetailID IS NULL;
+END;
+GO
+
+
+
+SELECT * FROM AuditLogs;
+GO

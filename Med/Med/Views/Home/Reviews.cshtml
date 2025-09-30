@@ -2,7 +2,7 @@
 @using Med.Models
 
 <div class="reviews-section">
-    <h2 class="text-center mb-4">Отзывы о товаре</h2>
+    <h2 class="text-center mb-4">Отзывы о товаре: @ViewBag.Product?.NameProduct</h2>
 
     @if (Model != null && Model.Any())
     {
@@ -11,7 +11,7 @@
             {
                 <div class="review-item mb-3 p-3 rounded shadow-sm">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <strong>@(review.User?.NameUser ?? "Пользователь")</strong>
+                        <strong>@(review.User != null ? $"{review.User.LastName} {review.User.FirstName} {review.User.Patronymic}".Trim() : "Пользователь")</strong>
                         <small class="text-muted">
                             @{
                                 var utcDate = DateTime.SpecifyKind(review.CreatedAt, DateTimeKind.Utc);

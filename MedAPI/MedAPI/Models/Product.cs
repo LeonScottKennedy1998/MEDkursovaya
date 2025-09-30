@@ -26,9 +26,8 @@ namespace MedAPI.Models
         [Required(ErrorMessage = "Количество продукта обязательно.")]
 
         public int Stock { get; set; }
+  
         [Required(ErrorMessage = "Изображение продукта обязательно.")]
-
-
         public string ImageUrl { get; set; }
 
         public Category? Category { get; set; }

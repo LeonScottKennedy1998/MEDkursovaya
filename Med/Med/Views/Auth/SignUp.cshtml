@@ -20,9 +20,19 @@
                         <form asp-action="SignUp" method="post">
                             <div asp-validation-summary="All" class="text-danger text-center mb-3"></div>
                             <div class="form-group">
-                                <label for="NameUser">Имя</label>
-                                <input asp-for="NameUser" class="form-control" id="NameUser" placeholder="Введите ваше имя">
-                                <span asp-validation-for="NameUser" class="text-danger"></span>
+                                <label for="LastName">Фамилия</label>
+                                <input asp-for="LastName" class="form-control" id="LastName" placeholder="Введите вашу фамилию">
+                                <span asp-validation-for="LastName" class="text-danger"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="FirstName">Имя</label>
+                                <input asp-for="FirstName" class="form-control" id="FirstName" placeholder="Введите ваше имя">
+                                <span asp-validation-for="FirstName" class="text-danger"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="Patronymic">Отчество</label>
+                                <input asp-for="Patronymic" class="form-control" id="Patronymic" placeholder="Введите ваше отчество">
+                                <span asp-validation-for="Patronymic" class="text-danger"></span>
                             </div>
                             <div class="form-group">
                                 <label for="Email">Email</label>
@@ -48,7 +58,7 @@
                         </form>
                         <p class="text-center mt-3">Уже пчёлка? <a asp-action="SignIn">Войдите</a></p>
                         <p class="text-center mt-2">
-                            <a asp-action="ForgotPassword" asp-controller="AccountAdminManager">Забыли пароль?</a>
+                            <a asp-action="ForgotPassword" asp-controller="Auth">Забыли пароль?</a>
                         </p>
                     </div>
                 </div>

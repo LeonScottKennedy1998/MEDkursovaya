@@ -30,7 +30,7 @@
                 _logger.LogInformation("JWT missing");
                 if (!context.Request.Path.StartsWithSegments("/api"))
                 {
-                    context.Response.Redirect("/AccountAdminManager/SignIn");
+                    context.Response.Redirect("/AuthController/SignIn");
                     return;
                 }
                 else
