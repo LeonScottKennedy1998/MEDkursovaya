@@ -15,8 +15,7 @@
         {
             var path = context.Request.Path.Value?.ToLower();
 
-            // Пропускаем login и register
-            if (path!.Contains("/api/auth/login") || path.Contains("/api/auth/register") || path.Contains("/api/auth/forgot-password") || path.Contains("/api/auth/reset-password"))
+            if (path!.Contains("/api/auth/login") || path.Contains("/api/auth/register") || path.Contains("/api/auth/forgot-password") || path.Contains("/api/auth/reset-password") || path.Contains("/metrics") || path.Contains("api/catalog/catalog") || path.Contains("api/catalog/categories"))
             {
                 await _next(context);
                 return;

@@ -1,0 +1,35 @@
+﻿.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem var(--text-on-dark), 0 0 0 0.25rem var(--color-primary);
+}
+
+.btn-primary {
+    background-color: var(--color-primary) !important;
+    border-color: var(--color-primary-dark) !important;
+    font-size: 1rem;
+    padding: 10px 20px;
+    transition: all 0.3s ease-in-out;
+    align-self:center;
+}
+
+    .btn-primary:hover {
+        background-color: var(--color-primary-dark) !important;
+        border-color: var(--color-primary) !important;
+        transform: scale(1.05);
+    }
+.btn-center {
+    display: flex;
+    justify-content: center;
+}
+.btn-secondary {
+    background-color: var(--color-brown) !important;
+    border-color: var(--color-brown-dark) !important;
+    font-size: 1rem;
+    padding: 10px 20px;
+    transition: all 0.3s ease-in-out;
+}
+
+    .btn-secondary:hover {
+        background-color: var(--color-brown-dark) !important;
+        border-color: var(--color-brown) !important;
+        transform: scale(1.05);
+    }

@@ -3,7 +3,7 @@ using MimeKit;
 
 namespace MedAPI.Services
 {
-    public class EmailService
+    public class EmailService : IEmailService
     {
         private readonly IConfiguration _config;
 

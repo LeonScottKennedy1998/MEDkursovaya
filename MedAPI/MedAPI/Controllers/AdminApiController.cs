@@ -1,6 +1,7 @@
 ﻿using MedAPI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Templates.BlazorIdentity.Pages.Manage;
 
@@ -14,15 +15,19 @@ namespace MedAPI.Controllers
         private readonly AppDbContext _appDbContext;
         private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly ILogger<AdminApiController> _logger;
+        private readonly IConfiguration _configuration;
+
 
         public AdminApiController(
             AppDbContext appDbContext,
             IWebHostEnvironment webHostEnvironment,
-            ILogger<AdminApiController> logger)
+            ILogger<AdminApiController> logger,
+            IConfiguration configuration)
         {
             _appDbContext = appDbContext;
             _webHostEnvironment = webHostEnvironment;
             _logger = logger;
+            _configuration = configuration;
         }
 
         [HttpGet("alldata")]
@@ -167,5 +172,79 @@ namespace MedAPI.Controllers
                 );
             }
         }
+
+        [HttpPost("backup")]
+        public async Task<IActionResult> CreateBackup()
+        {
+            try
+            {
+                string backupFolder = Path.Combine(_webHostEnvironment.WebRootPath, "backups");
+                if (!Directory.Exists(backupFolder))
+                    Directory.CreateDirectory(backupFolder);
+
+                string fileName = $"backup_{DateTime.Now:yyyyMMdd_HHmmss}.bak";
+                string filePath = Path.Combine(backupFolder, fileName);
+
+                string sql = $@"
+            BACKUP DATABASE [{_appDbContext.Database.GetDbConnection().Database}]
+            TO DISK = '{filePath}'
+            WITH INIT";
+
+                await _appDbContext.Database.ExecuteSqlRawAsync(sql);
+
+                return Ok(new { message = "Резервная копия создана", path = $"/backups/{fileName}" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Ошибка при создании резервной копии");
+                return StatusCode(500, "Ошибка при создании резервной копии");
+            }
+        }
+
+
+        [HttpPost("restore")]
+        public async Task<IActionResult> RestoreDatabase(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest("Файл не выбран");
+
+            try
+            {
+                string backupDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "backups");
+
+                Directory.CreateDirectory(backupDir);
+
+                string backupPath = Path.Combine(backupDir, file.FileName);
+
+                using (var stream = new FileStream(backupPath, FileMode.Create))
+                {
+                    await file.CopyToAsync(stream);
+                }
+
+                string dbName = _appDbContext.Database.GetDbConnection().Database;
+
+                string masterConn = _configuration.GetConnectionString("AdminConnection");
+                using var connection = new SqlConnection(masterConn);
+                await connection.OpenAsync();
+
+
+                string sql = $@"
+                    ALTER DATABASE [{dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+                    RESTORE DATABASE [{dbName}] FROM DISK = '{backupPath}' WITH REPLACE;
+                    ALTER DATABASE [{dbName}] SET MULTI_USER;";
+
+                using var command = new SqlCommand(sql, connection);
+                await command.ExecuteNonQueryAsync();
+
+                return Ok("База данных успешно восстановлена");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Ошибка при восстановлении базы");
+                return StatusCode(500, "Ошибка при восстановлении базы");
+            }
+        }
+
+
     }
 }

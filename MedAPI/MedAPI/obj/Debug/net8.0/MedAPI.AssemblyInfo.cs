@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MedAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d74f83f069adfb33a36265fdc72902466d374d16")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8653619badc209df4d1073c7d96ed0617ed6de06")]
 [assembly: System.Reflection.AssemblyProductAttribute("MedAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MedAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

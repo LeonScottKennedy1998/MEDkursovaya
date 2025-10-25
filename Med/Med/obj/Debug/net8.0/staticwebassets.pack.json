@@ -5,8 +5,52 @@
       "PackagePath": "staticwebassets\\Med.bundle.scp.css"
     },
     {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\about.css",
+      "PackagePath": "staticwebassets\\css\\components\\about.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\admin.css",
+      "PackagePath": "staticwebassets\\css\\components\\admin.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\buttons.css",
+      "PackagePath": "staticwebassets\\css\\components\\buttons.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\carousel.css",
+      "PackagePath": "staticwebassets\\css\\components\\carousel.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\cart.css",
+      "PackagePath": "staticwebassets\\css\\components\\cart.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\catalog.css",
+      "PackagePath": "staticwebassets\\css\\components\\catalog.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\forms.css",
+      "PackagePath": "staticwebassets\\css\\components\\forms.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\orders.css",
+      "PackagePath": "staticwebassets\\css\\components\\orders.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\reviews.css",
+      "PackagePath": "staticwebassets\\css\\components\\reviews.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\components\\why_us.css",
+      "PackagePath": "staticwebassets\\css\\components\\why_us.css"
+    },
+    {
       "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\site.css",
       "PackagePath": "staticwebassets\\css\\site.css"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\css\\theme.css",
+      "PackagePath": "staticwebassets\\css\\theme.css"
     },
     {
       "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\favicon.ico",
@@ -17,8 +61,16 @@
       "PackagePath": "staticwebassets\\fonts\\Montserrat-VariableFont_wght.ttf"
     },
     {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\js\\hotkeys.js",
+      "PackagePath": "staticwebassets\\js\\hotkeys.js"
+    },
+    {
       "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\js\\site.js",
       "PackagePath": "staticwebassets\\js\\site.js"
+    },
+    {
+      "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\js\\theme.js",
+      "PackagePath": "staticwebassets\\js\\theme.js"
     },
     {
       "Id": "D:\\ProjectMPT\\Курсач 4 курс\\MEDKursovaya\\Med\\Med\\wwwroot\\lib\\bootstrap\\LICENSE",

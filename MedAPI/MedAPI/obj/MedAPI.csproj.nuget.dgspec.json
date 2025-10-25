@@ -80,9 +80,17 @@
               "target": "Package",
               "version": "[13.0.3, )"
             },
+            "OpenTelemetry.Api": {
+              "target": "Package",
+              "version": "[1.13.1, )"
+            },
             "Swashbuckle.AspNetCore": {
               "target": "Package",
               "version": "[6.6.2, )"
+            },
+            "prometheus-net.AspNetCore": {
+              "target": "Package",
+              "version": "[8.2.1, )"
             }
           },
           "imports": [

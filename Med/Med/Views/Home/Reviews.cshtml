@@ -49,10 +49,10 @@
 
     @if (ViewBag.UserReview != null)
     {
-        <p class="text-muted mt-3 text-center">
-            Вы уже оставили отзыв, но можете его отредактировать.
+        <div class="text-center mt-3">
+            <p class="text-muted mb-2">Вы уже оставили отзыв, но можете его отредактировать.</p>
             <button id="edit-review-btn" class="btn btn-sm btn-primary">Редактировать</button>
-        </p>
+        </div>
 
         <div id="edit-review-form" class="mt-3" style="display:none;">
             <partial name="_ReviewForm" model="ViewBag.UserReview" />

@@ -1,0 +1,27 @@
+﻿/* О нас */
+.about-section {
+    background-color: var(--bg-card);
+    padding: 60px 0;
+    text-align: center;
+}
+
+    .about-section h2 {
+        font-size: 2.5rem;
+        margin-bottom: 20px;
+        color: var(--color-primary-dark);
+        font-weight: bold;
+    }
+
+    .about-section p {
+        font-size: 1.2rem;
+        max-width: 800px;
+        margin: 0 auto 30px;
+        color: var(--text-secondary);
+    }
+
+    .about-section img {
+        border-radius: 15px;
+        box-shadow: 0 4px 8px var(--shadow-color);
+        max-width: 100%;
+        height: auto;
+    }

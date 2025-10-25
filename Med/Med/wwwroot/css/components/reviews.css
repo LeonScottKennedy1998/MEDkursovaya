@@ -1,0 +1,82 @@
+﻿/* Отзывы */
+.reviews-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.review-form-container {
+    margin-top: 15px;
+    padding: 15px;
+    background-color: var(--bg-accent);
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+}
+
+    .review-form-container textarea {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 5px;
+        margin-bottom: 10px;
+    }
+
+
+.reviews-section {
+    padding: 30px 15px;
+    background-color: var(--bg-body);
+    border-radius: 15px;
+}
+
+.review-item {
+    border-left: 4px solid var(--color-primary);
+    background-color: var(--bg-accent-light);
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px var(--shadow-color);
+}
+
+    .review-item p {
+        margin-bottom: 0;
+        color: var(--text-primary);
+        word-break: break-word;
+    }
+
+
+.review-form-container textarea {
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    padding: 10px;
+    font-family: 'Montserrat';
+}
+
+.review-form-container button {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary-dark);
+    color: var(--text-on-dark);
+    padding: 10px 20px;
+    transition: all 0.3s ease-in-out;
+}
+
+    .review-form-container button:hover {
+        background-color: var(--color-primary-dark);
+        transform: scale(1.05);
+    }
+
+.review-form-container {
+    background-color: var(--bg-accent);
+}
+
+@media (max-width: 576px) {
+    .reviews-section {
+        padding: 20px 10px;
+    }
+
+    .review-item {
+        padding: 12px;
+    }
+
+    .review-form-container {
+        padding: 12px;
+    }
+}

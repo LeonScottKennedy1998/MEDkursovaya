@@ -9,9 +9,23 @@
     <title>@ViewData["Title"] МЕДЯТИНА</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/carousel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/catalog.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/why_us.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/about.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/forms.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/cart.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/reviews.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/orders.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/buttons.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+
+
     <link rel="stylesheet" href="~/css/custom.css" asp-append-version="true" />
 </head>
 <body>
+    @await Component.InvokeAsync("Theme")
     @Html.Partial("_Header")
     <div class="container">
         <main role="main" class="pb-3">
@@ -24,7 +38,9 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/hotkeys.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

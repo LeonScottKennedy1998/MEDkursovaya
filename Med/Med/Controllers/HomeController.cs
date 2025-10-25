@@ -14,95 +14,74 @@ namespace Med.Controllers
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
-        private AppDbContext _appDbContext;
         private readonly IApiService _apiService;
-        public HomeController(ILogger<HomeController> logger, AppDbContext appDbContext,IApiService apiService)
+        private readonly UserSettingsService _userSettingsService;
+
+        public HomeController(ILogger<HomeController> logger, IApiService apiService, UserSettingsService userSettingsService)
         {
             _logger = logger;
-            _appDbContext = appDbContext;
             _apiService = apiService;
+            _userSettingsService = userSettingsService;
         }
 
         public async Task<IActionResult> Index()
         {
-            if (HttpContext.Session.Keys.Contains("AuthUser"))
-            {
-                var name = HttpContext.Session.GetString("Username");
-                var roleName = HttpContext.Session.GetString("UserRole");
-
-                var client = _apiService.CreateClient();
-                try
-                {
-                    var roleResponse = await client.GetFromJsonAsync<List<Role>>($"{_apiService.BaseUrl}/api/roles/roles");
-
-                    var role = roleResponse.FirstOrDefault(r => r.RoleName == roleName);
-                    ViewBag.Role = role; 
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Ошибка при получении ролей через API");
-                    ViewBag.Role = null;
-                }
-            }
 
             return View();
         }
-
-
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-
 
         public IActionResult Cart()
         {
-            return RedirectToAction("Index", "Cart");
+            return RedirectToAction("Cart", "Cart");
         }
 
-        public async Task<IActionResult> Catalog(string? searchQuery, int? categoryId)
+        public async Task<IActionResult> Catalog(string? searchQuery, int? categoryId, int page = 1)
         {
-            var handler = new HttpClientHandler { UseCookies = true };
             var client = await _apiService.CreateAuthenticatedClient(HttpContext);
 
+
             var url = $"{_apiService.BaseUrl}/api/catalog/catalog";
+
             var queryParams = new List<string>();
             if (!string.IsNullOrEmpty(searchQuery))
                 queryParams.Add($"searchQuery={Uri.EscapeDataString(searchQuery)}");
             if (categoryId.HasValue)
                 queryParams.Add($"categoryId={categoryId.Value}");
-
             if (queryParams.Count > 0)
                 url += "?" + string.Join("&", queryParams);
 
-            var response = await client.GetAsync(url);
+            var products = await client.GetFromJsonAsync<List<Product>>(url) ?? new();
 
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogWarning("Ошибка при запросе к API каталога: {StatusCode}", response.StatusCode);
-                var fallbackProducts = await _appDbContext.Products.Include(p => p.Category).ToListAsync();
-                ViewBag.Categories = await _appDbContext.Categories.ToListAsync();
-                return View(fallbackProducts);
-            }
+            var categories = await client.GetFromJsonAsync<List<Category>>($"{_apiService.BaseUrl}/api/catalog/categories") ?? new();
 
-            var productsResponse = await response.Content.ReadFromJsonAsync<List<Product>>();
+            var userSettings = _userSettingsService.GetCurrentUserSettings();
+            int pageSize = userSettings.PageSize;
+            int totalProducts = products.Count;
+            int totalPages = (int)Math.Ceiling(totalProducts / (double)pageSize);
+            var pagedProducts = products.Skip((page - 1) * pageSize).Take(pageSize).ToList();
 
-            ViewBag.Categories = await _appDbContext.Categories.ToListAsync();
-            return View(productsResponse);
+            ViewBag.Categories = categories;
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.PageSize = pageSize;
+
+            return View(pagedProducts);
         }
+
 
         [Authorize]
         public async Task<IActionResult> Reviews(int productId)
         {
             var client = await _apiService.CreateAuthenticatedClient(HttpContext);
 
-            var reviews = await client.GetFromJsonAsync<List<Review>>($"{_apiService.BaseUrl}/api/Reviews/product/{productId}");
-
-            var product = await _appDbContext.Products
-                .FirstOrDefaultAsync(p => p.ProductID == productId);
-
+            var product = await client.GetFromJsonAsync<Product>($"{_apiService.BaseUrl}/api/catalog/product/{productId}");
             if (product == null)
                 return NotFound();
+
+            var reviews = await client.GetFromJsonAsync<List<Review>>($"{_apiService.BaseUrl}/api/reviews/product/{productId}") ?? new();
+
+            var canReviewResponse = await client.GetFromJsonAsync<Dictionary<string, bool>>($"{_apiService.BaseUrl}/api/reviews/can-review/{productId}");
+            bool canReview = canReviewResponse != null && canReviewResponse.TryGetValue("canReview", out var value) && value;
 
             int? userId = null;
             if (User.Identity.IsAuthenticated)
@@ -112,32 +91,17 @@ namespace Med.Controllers
                     userId = int.Parse(userIdClaim);
             }
 
-            bool canReview = false;
+            Review? userReview = null;
             if (userId.HasValue)
-            {
-                canReview = await _appDbContext.Orders
-                .Where(o => o.UserID == userId.Value)
-                .Include(o => o.OrderDetails)
-                .AnyAsync(o => o.OrderDetails.Any(od => od.ProductID == productId));
-
-                _logger.LogInformation(
-            "Проверка покупки: userId={UserId}, productId={ProductId}, canReview={CanReview}",
-            userId, productId, canReview
-        );
-
-            }
-            var userReview = await _appDbContext.Reviews
-    .FirstOrDefaultAsync(r => r.ProductID == productId && r.UserID == userId);
+                userReview = reviews.FirstOrDefault(r => r.UserID == userId.Value);
 
             ViewBag.CanReview = canReview;
-            ViewBag.ProductID = productId;
             ViewBag.Product = product;
+            ViewBag.ProductID = productId;
             ViewBag.UserReview = userReview;
-
 
             return View(reviews);
         }
-
 
 
 

@@ -259,7 +259,7 @@ namespace Med.Controllers
             }
             else
             {
-                TempData["SuccessMessage"] = "Поставщик успешно удалена!";
+                TempData["SuccessMessage"] = "Поставщик успешно удален!";
             }
 
             return RedirectToAction("ManagerManage");
@@ -421,12 +421,17 @@ namespace Med.Controllers
             return RedirectToAction("ManagerManage");
         }
 
-        public async Task<IActionResult> SalesAnalytics()
+        public async Task<IActionResult> SalesAnalytics(DateTime? startDate, DateTime? endDate)
         {
             try
             {
                 var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-                var response = await client.GetAsync($"{_apiService.BaseUrl}/api/analytics/sales");
+
+                string url = $"{_apiService.BaseUrl}/api/analytics/sales";
+                if (startDate.HasValue && endDate.HasValue)
+                    url += $"?startDate={startDate:yyyy-MM-dd}&endDate={endDate:yyyy-MM-dd}";
+
+                var response = await client.GetAsync(url);
 
                 if (!response.IsSuccessStatusCode)
                 {
@@ -438,12 +443,26 @@ namespace Med.Controllers
                 var analytics = JsonSerializer.Deserialize<SalesAnalyticsResponse>(content,
                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
+                // --- Для графика "по товарам"
                 ViewBag.ProductNames = JsonSerializer.Serialize(analytics.ByProduct.Select(p => p.ProductName));
                 ViewBag.ProductSales = JsonSerializer.Serialize(analytics.ByProduct.Select(p => p.TotalSales));
+
+                // --- Для графика "по датам"
                 ViewBag.SalesDates = JsonSerializer.Serialize(analytics.ByDate.Select(d => d.Date));
                 ViewBag.SalesValues = JsonSerializer.Serialize(analytics.ByDate.Select(d => d.TotalSales));
 
-                return View();
+                // --- Для графика "по клиентам" (ФИО вместо ID)
+                ViewBag.ClientLabels = JsonSerializer.Serialize(analytics.ByClient.Select(c => c.ClientName ?? $"Клиент {c.ClientID}"));
+                ViewBag.ClientValues = JsonSerializer.Serialize(analytics.ByClient.Select(c => c.TotalSales));
+
+                // --- Для таблицы
+                ViewBag.ByClient = analytics.ByClient;
+
+                // --- Для фильтров
+                ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+                ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+
+                return View(analytics);
             }
             catch (Exception ex)
             {
@@ -453,68 +472,29 @@ namespace Med.Controllers
             }
         }
 
-        public async Task<IActionResult> ExportToPDF()
+
+        public async Task<IActionResult> ExportToCSV(DateTime? startDate, DateTime? endDate)
         {
-            try
-            {
-                var client = await _apiService.CreateAuthenticatedClient(HttpContext);
-                var response = await client.GetAsync($"{_apiService.BaseUrl}/api/analytics/sales");
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            string url = $"{_apiService.BaseUrl}/api/analytics/sales";
+            if (startDate.HasValue && endDate.HasValue)
+                url += $"?startDate={startDate:yyyy-MM-dd}&endDate={endDate:yyyy-MM-dd}";
 
-                if (!response.IsSuccessStatusCode)
-                {
-                    _logger.LogError($"Ошибка при получении данных для PDF: {response.StatusCode}");
-                    TempData["ErrorMessage"] = "Ошибка при подготовке отчета";
-                    return RedirectToAction("SalesAnalytics");
-                }
-
-                var content = await response.Content.ReadAsStringAsync();
-                var analytics = JsonSerializer.Deserialize<SalesAnalyticsResponse>(content,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                var memoryStream = new MemoryStream();
-                var document = new Document(PageSize.A4, 25, 25, 30, 30);
-                var writer = PdfWriter.GetInstance(document, memoryStream);
-                document.Open();
-
-                var fontPath = Path.Combine(_webHostEnvironment.WebRootPath, "fonts", "Montserrat-VariableFont_wght.ttf");
-                var baseFont = BaseFont.CreateFont(fontPath, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-                var font = new Font(baseFont, 12);
-                var titleFont = new Font(baseFont, 16, Font.BOLD);
-
-                var title = new Paragraph("Аналитика продаж по товарам", titleFont);
-                title.Alignment = Element.ALIGN_CENTER;
-                document.Add(title);
-
-                var table = new PdfPTable(2);
-                table.WidthPercentage = 100;
-                table.SpacingBefore = 20f;
-                table.SpacingAfter = 20f;
-
-                var cell = new PdfPCell(new Phrase("Название товара", font));
-                cell.HorizontalAlignment = Element.ALIGN_CENTER;
-                table.AddCell(cell);
-
-                cell = new PdfPCell(new Phrase("Общая сумма продаж", font));
-                cell.HorizontalAlignment = Element.ALIGN_CENTER;
-                table.AddCell(cell);
-
-                foreach (var item in analytics.ByProduct)
-                {
-                    table.AddCell(new Phrase(item.ProductName, font));
-                    table.AddCell(new Phrase(item.TotalSales.ToString("C"), font));
-                }
-
-                document.Add(table);
-                document.Close();
-
-                return File(memoryStream.ToArray(), "application/pdf", "SalesAnalytics.pdf");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Ошибка при создании PDF");
-                TempData["ErrorMessage"] = "Ошибка при создании отчета";
+            var response = await client.GetAsync(url);
+            if (!response.IsSuccessStatusCode)
                 return RedirectToAction("SalesAnalytics");
-            }
+
+            var content = await response.Content.ReadAsStringAsync();
+            var analytics = JsonSerializer.Deserialize<SalesAnalyticsResponse>(content,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            var csv = new StringBuilder();
+            csv.AppendLine("Товар,Сумма продаж");
+            foreach (var p in analytics.ByProduct)
+                csv.AppendLine($"{p.ProductName},{p.TotalSales}");
+
+            var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+            return File(bytes, "text/csv", "SalesAnalytics.csv");
         }
 
         private async Task<List<Category>> GetCategoriesFromApi()

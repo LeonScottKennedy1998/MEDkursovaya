@@ -1,0 +1,69 @@
+﻿/* СВЕТЛАЯ ТЕМА (по умолчанию) */
+:root, [data-theme="light"] {
+    --color-primary: #e67e22;
+    --color-primary-dark: #d35400;
+    --color-secondary: #f1c40f;
+
+    --bg-body: #f9f5e7;
+    --bg-section: #f4f4f4;
+    --bg-card: #fff;
+    --bg-accent: #f9f9f9;
+    --bg-accent-light: #fff7e6;
+    --bg-header: #f1c40f;
+    --bg-footer: #f1c40f;
+
+    --text-primary: #4a4a4a;
+    --text-secondary: #666;
+    --text-on-dark: #fff;
+    --text-footer: #000;
+
+    --input-bg: #fff;
+    --input-text: #000;
+    --input-border: #e0e0e0;
+    --input-placeholder: #999;
+
+    --border-color: #e0e0e0;
+    --shadow-color: rgba(0, 0, 0, 0.1);
+
+    --color-brown: #8b7355;
+    --color-brown-dark: #6b5a4a;
+    --color-danger: #e74c3c;
+    --color-danger-dark: #c0392b;
+    --color-success: #2ecc71;
+    --color-success-dark: #27ae60;
+}
+
+/* ТЁМНАЯ ТЕМА */
+[data-theme="dark"] {
+    --color-primary: #e67e22;
+    --color-primary-dark: #d35400;
+    --color-secondary: #f1c40f;
+
+    --bg-body: #1a1a1a;
+    --bg-section: #2d2d2d;
+    --bg-card: #252525;
+    --bg-accent: #363636;
+    --bg-accent-light: #3a2e1e;
+    --bg-header: #2d2d2d;
+    --bg-footer: #444;
+
+    --text-primary: #e0e0e0;
+    --text-secondary: #b0b0b0;
+    --text-on-dark: #fff;
+    --text-footer: #fff;
+
+    --input-bg: #363636;
+    --input-text: #fff;
+    --input-border: #555;
+    --input-placeholder: #888;
+
+    --border-color: #444;
+    --shadow-color: rgba(0, 0, 0, 0.3);
+
+    --color-brown: #a39076;
+    --color-brown-dark: #8b7355;
+    --color-danger: #e74c3c;
+    --color-danger-dark: #c0392b;
+    --color-success: #2ecc71;
+    --color-success-dark: #27ae60;
+}

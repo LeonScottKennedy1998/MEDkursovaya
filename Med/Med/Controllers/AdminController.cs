@@ -918,8 +918,6 @@ namespace Med.Controllers
         }
 
 
-       
-        
 
         public async Task<IActionResult> AuditLog()
         {
@@ -936,6 +934,46 @@ namespace Med.Controllers
             return View(logs);
         }
 
+
+        [HttpPost]
+        public async Task<IActionResult> CreateBackup()
+        {
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            var response = await client.PostAsync($"{_apiService.BaseUrl}/api/admin/backup", null);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Error"] = "Ошибка при создании резервной копии.";
+            }
+            else
+            {
+                var json = await response.Content.ReadAsStringAsync();
+                TempData["Success"] = "Резервная копия успешно создана.";
+            }
+
+            return RedirectToAction("Backup");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Restore(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                TempData["Error"] = "Файл не выбран.";
+                return RedirectToAction("Backup");
+            }
+
+            var client = await _apiService.CreateAuthenticatedClient(HttpContext);
+            using var content = new MultipartFormDataContent();
+            content.Add(new StreamContent(file.OpenReadStream()), "file", file.FileName);
+
+            var response = await client.PostAsync($"{_apiService.BaseUrl}/api/admin/restore", content);
+
+            TempData[response.IsSuccessStatusCode ? "Success" : "Error"] =
+                response.IsSuccessStatusCode ? "База успешно восстановлена." : "Ошибка при восстановлении базы.";
+
+            return RedirectToAction("Backup");
+        }
 
 
         private async Task<List<Role>> GetRolesFromApi()
@@ -993,5 +1031,11 @@ namespace Med.Controllers
             }
             return new List<Supplier>();
         }
+
+        public IActionResult Backup()
+        {
+            return View();
+        }
+
     }
 }

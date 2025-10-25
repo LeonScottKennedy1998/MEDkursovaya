@@ -149,6 +149,7 @@ namespace MedAPI.Controllers
         [HttpPost("reset-password")]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model)
         {
+
             var user = await _context.Users
                 .FirstOrDefaultAsync(u => u.Email == model.Email &&
                                           u.ResetToken == model.Token &&

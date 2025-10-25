@@ -1,0 +1,14 @@
+﻿@model string
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const userTheme = '@Model' || 'light';
+        applyTheme(userTheme);
+
+        localStorage.setItem('userTheme', userTheme);
+    });
+
+    function applyTheme(themeName) {
+        document.body.setAttribute('data-theme', themeName);
+        document.documentElement.setAttribute('data-theme', themeName);
+    }
+</script>

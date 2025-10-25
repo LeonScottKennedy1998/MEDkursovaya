@@ -1,0 +1,66 @@
+﻿/* Форма поиска и фильтров */
+.filter-form {
+    background-color: var(--bg-card);
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px var(--shadow-color);
+    margin-bottom: 30px;
+}
+
+    .filter-form .form-control {
+        border: 1px solid var(--border-color);
+        border-radius: 5px;
+        padding: 10px;
+        background-color: var(--input-bg) !important;
+        color: var(--input-text) !important;
+        border-color: var(--input-border) !important;
+    }
+
+    .filter-form .btn-primary {
+        width: 100%;
+    }
+
+.form-control {
+    background-color: var(--input-bg) !important;
+    color: var(--input-text) !important;
+    border-color: var(--input-border) !important;
+}
+
+.form-select {
+    background-color: var(--input-bg) !important;
+    color: var(--input-text) !important;
+    border-color: var(--input-border) !important;
+}
+
+.form-label {
+    color: var(--text-primary) !important;
+}
+
+.form-control::placeholder {
+    color: var(--input-placeholder) !important;
+}
+
+.profile-form {
+    background-color: var(--bg-card);
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px var(--shadow-color);
+    margin-bottom: 30px;
+}
+
+    .profile-form .form-control {
+        background-color: var(--input-bg) !important;
+        color: var(--input-text) !important;
+        border-color: var(--input-border) !important;
+    }
+
+    .profile-form .form-select {
+        background-color: var(--input-bg) !important;
+        color: var(--input-text) !important;
+        border-color: var(--input-border) !important;
+    }
+
+    .profile-form label {
+        color: var(--text-primary) !important;
+        font-weight: 500;
+    }

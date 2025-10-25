@@ -14,15 +14,13 @@ namespace Med.Controllers
     public class AuthController : Controller
     {
         private readonly ILogger<AuthController> _logger;
-        private readonly AppDbContext _appDbContext;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IApiService _apiService;
 
-        public AuthController(ILogger<AuthController> logger, AppDbContext appDbContext,  IHttpClientFactory httpClientFactory, IApiService apiService)
+        public AuthController(ILogger<AuthController> logger, IHttpClientFactory httpClientFactory, IApiService apiService)
         {
             _httpClientFactory = httpClientFactory;
             _logger = logger;
-            _appDbContext = appDbContext;
             _apiService= apiService;
         }
 

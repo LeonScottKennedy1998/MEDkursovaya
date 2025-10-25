@@ -30,7 +30,7 @@ public class ReviewController : Controller
 
             if (response.IsSuccessStatusCode)
             {
-                return RedirectToAction("Catalog", "Home");
+                return RedirectToAction("Reviews", "Home", new { productId = review.ProductID });
             }
             else if (response.StatusCode == HttpStatusCode.Unauthorized)
             {

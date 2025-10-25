@@ -1,0 +1,37 @@
+﻿/* Почему выбирают нас */
+.why-choose-us-section {
+    background-color: var(--bg-section);
+    padding: 60px 0;
+    text-align: center;
+}
+
+    .why-choose-us-section h2 {
+        font-size: 2.5rem;
+        margin-bottom: 40px;
+        color: var(--color-primary-dark);
+        font-weight: bold;
+    }
+
+    .why-choose-us-section .col-md-4 {
+        margin-bottom: 30px;
+    }
+
+    .why-choose-us-section img {
+        width: 80px;
+        height: 80px;
+        margin-bottom: 20px;
+    }
+
+    .why-choose-us-section h3 {
+        font-size: 1.75rem;
+        margin-bottom: 15px;
+        color: var(--color-primary-dark);
+        font-weight: bold;
+    }
+
+    .why-choose-us-section p {
+        font-size: 1.1rem;
+        color: var(--text-secondary);
+        max-width: 300px;
+        margin: 0 auto;
+    }

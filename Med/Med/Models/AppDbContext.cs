@@ -13,6 +13,8 @@ namespace Med.Models
         public DbSet<Review> Reviews { get; set; }
 
         public DbSet<Supplier> Suppliers { get; set; }
+        public DbSet<UserSetting> UserSettings { get; set; }
+
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
             Database.EnsureCreated();

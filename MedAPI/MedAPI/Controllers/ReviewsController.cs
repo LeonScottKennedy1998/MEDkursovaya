@@ -114,5 +114,23 @@ namespace MedAPI.Controllers
             return Ok(reviews);
         }
 
+
+        [HttpGet("can-review/{productId:int}")]
+        [Authorize]
+        public async Task<IActionResult> CanUserReview(int productId)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (userIdClaim == null) return Unauthorized();
+
+            int userId = int.Parse(userIdClaim);
+
+            bool hasPurchased = await _context.Orders
+                .Where(o => o.UserID == userId)
+                .Include(o => o.OrderDetails)
+                .AnyAsync(o => o.OrderDetails.Any(od => od.ProductID == productId));
+
+            return Ok(new { canReview = hasPurchased });
+        }
+
     }
 }

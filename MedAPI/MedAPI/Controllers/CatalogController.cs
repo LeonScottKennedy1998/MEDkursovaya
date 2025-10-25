@@ -76,5 +76,18 @@ namespace MedAPI.Controllers
             var categories = await _context.Categories.ToListAsync();
             return Ok(categories);
         }
+
+        [HttpGet("product/{id}")]
+        public async Task<IActionResult> GetProduct(int id)
+        {
+            var product = await _context.Products
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.ProductID == id);
+
+            if (product == null)
+                return NotFound();
+
+            return Ok(product);
+        }
     }
 }

@@ -1,0 +1,75 @@
+﻿.admin-container {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    padding: 20px;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+
+    .admin-container h1,
+    .admin-container h2,
+    .admin-container h3 {
+        color: var(--text-primary) !important;
+    }
+
+.admin-table {
+    width: 100%;
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+    .admin-table thead th {
+        background-color: var(--bg-section) !important;
+        color: var(--text-primary) !important;
+        border-color: var(--border-color) !important;
+    }
+
+    .admin-table tbody td {
+        background-color: var(--bg-card) !important;
+        color: var(--text-primary) !important;
+        border-color: var(--border-color) !important;
+    }
+
+    .admin-table.table-striped tbody tr:nth-of-type(odd) {
+        background-color: var(--bg-accent) !important;
+    }
+
+    .admin-table.table-striped tbody tr:nth-of-type(even) {
+        background-color: var(--bg-card) !important;
+    }
+
+    .admin-table.table-hover tbody tr:hover {
+        background-color: var(--bg-section) !important;
+        color: var(--text-primary) !important;
+    }
+
+[data-theme="light"] .admin-table {
+    --bs-table-bg: var(--bg-card);
+    --bs-table-striped-bg: var(--bg-accent);
+    --bs-table-hover-bg: var(--bg-section);
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .admin-table {
+    --bs-table-bg: var(--bg-card);
+    --bs-table-striped-bg: var(--bg-accent);
+    --bs-table-hover-bg: var(--bg-section);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+.card {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+.admin-container .card {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+}
+
+.admin-container .form-label {
+    color: var(--text-primary);
+}

@@ -66,5 +66,36 @@
             </div>
         }
     </div>
+
+    <!-- 📄 Пагинация -->
+    <div class="pagination mt-4">
+        @if (ViewBag.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination justify-content-center">
+                    @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                    {
+                        if (i == ViewBag.CurrentPage)
+                        {
+                            <li class="page-item active">
+                                <span class="page-link">@i</span>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="page-item">
+                                <a class="page-link"
+                                   asp-action="Catalog"
+                                   asp-route-page="@i"
+                                   asp-route-searchQuery="@Context.Request.Query[" searchQuery"]"
+                                   asp-route-categoryId="@Context.Request.Query[" categoryId"]">@i</a>
+                            </li>
+                        }
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+
 </div>
 

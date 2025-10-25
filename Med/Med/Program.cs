@@ -38,11 +38,13 @@ builder.Services.AddAuthentication(options =>
     };
 });
 builder.Services.AddDistributedMemoryCache();
-builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<IApiService, ApiService>();
 builder.Services.AddSession();
 builder.Services.Configure<ApiSettings>(builder.Configuration.GetSection("ApiSettings"));
+builder.Services.AddScoped<UserSettingsService>();
+builder.Services.AddScoped<IUserThemeService, UserThemeService>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {

@@ -1,0 +1,95 @@
+﻿/* Корзина */
+.cart-section {
+    padding: 40px 0;
+}
+
+    .cart-section h2 {
+        font-size: 2.5rem;
+        margin-bottom: 20px;
+        color: var(--color-primary-dark);
+        text-align: center;
+        font-weight: bold;
+    }
+
+.cart-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    background-color: var(--bg-card);
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 4px 8px var(--shadow-color);
+}
+
+    .cart-table th, .cart-table td {
+        padding: 15px;
+        text-align: center;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .cart-table th {
+        background-color: var(--bg-section);
+        font-weight: bold;
+    }
+
+    .cart-table img {
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 5px;
+    }
+
+    .cart-table .btn-danger {
+        background-color: var(--color-danger);
+        border-color: var(--color-danger-dark);
+        font-size: 1rem;
+        padding: 10px 20px;
+        transition: all 0.3s ease-in-out;
+    }
+
+        .cart-table .btn-danger:hover {
+            background-color: var(--color-danger-dark);
+            border-color: var(--color-danger);
+            transform: scale(1.05);
+        }
+
+.cart-total {
+    font-size: 1.5rem;
+    color: var(--color-primary-dark);
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.cart-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+    .cart-actions .btn {
+        font-size: 1rem;
+        padding: 10px 20px;
+        transition: all 0.3s ease-in-out;
+    }
+
+    .cart-actions .btn-warning {
+        background-color: var(--color-primary);
+        border-color: var(--color-primary-dark);
+    }
+
+        .cart-actions .btn-warning:hover {
+            background-color: var(--color-primary-dark);
+            border-color: var(--color-primary);
+            transform: scale(1.05);
+        }
+
+    .cart-actions .btn-success {
+        background-color: var(--color-success);
+        border-color: var(--color-success-dark);
+    }
+
+        .cart-actions .btn-success:hover {
+            background-color: var(--color-success-dark);
+            border-color: var(--color-success);
+            transform: scale(1.05);
+        }
